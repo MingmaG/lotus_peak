@@ -9,6 +9,9 @@ export const GET = route<undefined, { id: string }>({
       where: { id: params.id },
       include: {
         trip: { select: { id: true, title: true, slug: true } },
+        departure: {
+          select: { id: true, startDate: true, endDate: true, guide: { select: { name: true } } },
+        },
         assignee: { select: { id: true, name: true } },
         customer: { select: { id: true, name: true, email: true } },
         notes: {

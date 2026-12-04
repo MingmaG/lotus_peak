@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { apiDelete, apiPatch } from '@/lib/api-client';
-import { formatDateTime, humanise, relativeTime } from '@/lib/format';
+import { formatDate, formatDateTime, humanise, relativeTime } from '@/lib/format';
 
 export interface EnquiryDetailData {
   id: string;
@@ -52,6 +52,8 @@ export interface EnquiryDetailData {
   createdAt: string;
   respondedAt: string | null;
   trip: { id: string; title: string; slug: string } | null;
+  /** Set when it came from a date's Register button. */
+  departure: { id: string; startDate: string; endDate: string; guide: { name: string } | null } | null;
   assignee: { id: string; name: string } | null;
   notes: { id: string; body: string; createdAt: string; author: { name: string } | null }[];
   messages: {
@@ -146,7 +148,15 @@ export function EnquiryDetail({
     ['Reference', <span key="ref" className="font-mono">{enquiry.reference}</span>],
     ['Arrived', `${formatDateTime(enquiry.createdAt)} · ${relativeTime(enquiry.createdAt)}`],
     ['Journey', enquiry.trip?.title ?? 'Not yet chosen'],
-    ['When', enquiry.preferredDates ?? '—'],
+    enquiry.departure
+      ? [
+          'Departure',
+          <Link key="departure" href={`/departures/${enquiry.departure.id}`} className="underline underline-offset-4">
+            {formatDate(enquiry.departure.startDate)} – {formatDate(enquiry.departure.endDate)}
+            {enquiry.departure.guide && `, guided by ${enquiry.departure.guide.name}`}
+          </Link>,
+        ]
+      : ['When', enquiry.preferredDates ?? '—'],
     ['Travellers', travellers(enquiry)],
     ['Country', enquiry.country ?? '—'],
     ['Rest days', enquiry.restDays ? 'Wanted' : '—'],

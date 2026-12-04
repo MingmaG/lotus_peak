@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { notFound, route } from '@/lib/api/handler';
 import { revalidateFor } from '@/server/services/revalidate';
+import { departureCardFields } from '@/server/validators/departure';
 
 const patchSchema = z.object({
   startDate: z.string().datetime().optional(),
@@ -17,6 +18,8 @@ const patchSchema = z.object({
   /** Struck through beside the price, for an early-booking rate. */
   wasPriceUsd: z.number().int().min(0).max(1_000_000).nullable().optional(),
   isPublished: z.boolean().optional(),
+  ...departureCardFields,
+  showInPopup: z.boolean().optional(),
 });
 
 export const PATCH = route<z.infer<typeof patchSchema>, { id: string }>({
@@ -36,6 +39,10 @@ export const PATCH = route<z.infer<typeof patchSchema>, { id: string }>({
         isFixed: body.isFixed,
         wasPriceUsd: body.wasPriceUsd === undefined ? undefined : body.wasPriceUsd,
         isPublished: body.isPublished,
+        showInPopup: body.showInPopup,
+        imageId: body.imageId,
+        summary: body.summary === undefined ? undefined : body.summary || null,
+        guideId: body.guideId,
       },
       include: { trip: { select: { slug: true, title: true } } },
     });
