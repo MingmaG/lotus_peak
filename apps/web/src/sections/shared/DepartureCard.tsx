@@ -85,15 +85,22 @@ export function DepartureCard({
         {departure.guide && <Guide guide={departure.guide} />}
 
         <div className="lp-departure-foot">
-          <p className="lp-departure-price">
-            {departure.wasPriceUsd !== null && departure.wasPriceUsd > departure.priceUsd && (
-              <>
-                <s>{usd(departure.wasPriceUsd)}</s>{' '}
-              </>
-            )}
-            <span>{usd(departure.priceUsd)}</span>
-            <span className="lp-departure-per"> per person</span>
-          </p>
+          {/* The panel's form starts a new departure at 0, and one saved
+              without a price would otherwise read "US$ 0" — free. No price
+              is better than a wrong one; the enquiry is where it is settled. */}
+          {departure.priceUsd > 0 ? (
+            <p className="lp-departure-price">
+              {departure.wasPriceUsd !== null && departure.wasPriceUsd > departure.priceUsd && (
+                <>
+                  <s>{usd(departure.wasPriceUsd)}</s>{' '}
+                </>
+              )}
+              <span>{usd(departure.priceUsd)}</span>
+              <span className="lp-departure-per"> per person</span>
+            </p>
+          ) : (
+            <span aria-hidden="true" />
+          )}
           {open ? (
             <Button
               size="sm"
