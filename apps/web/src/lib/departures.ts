@@ -1,4 +1,4 @@
-import { fmt, type Departure, type DepartureStatus } from '@/content/types'
+import { fmt, type Departure, type DepartureStatus, type UpcomingDeparture } from '@/content/types'
 
 /**
  * How a departure reads, and whether it can still be had.
@@ -74,4 +74,25 @@ export function languageList(languages: string[]): string {
  */
 export function registerHref(tripSlug: string, departureId: string): string {
   return `/trips/${tripSlug}?departure=${encodeURIComponent(departureId)}#enquiry`
+}
+
+/**
+ * The line a journey's card carries on its photograph when it has set dates:
+ * "Set departure · 4 Oct 2027", or "3 set departures · next 4 Oct 2027".
+ *
+ * From the same list the Upcoming trips page and the pop-up read, so the
+ * three agree. Only dates still open for registration count; a card is an
+ * invitation, and a full departure is not one.
+ */
+export function departureNote(
+  slug: string,
+  departures: Pick<UpcomingDeparture, 'registrationOpen' | 'startDate' | 'trip'>[],
+): string | undefined {
+  const starts = departures
+    .filter((d) => d.registrationOpen && d.trip.slug === slug)
+    .map((d) => d.startDate)
+    .sort()
+  if (starts.length === 0) return undefined
+  const next = fmt.date(starts[0]!)
+  return starts.length === 1 ? `Set departure · ${next}` : `${starts.length} set departures · next ${next}`
 }

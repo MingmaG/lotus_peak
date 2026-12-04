@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
+import { TripCard } from '@/sections/shared/TripCard'
 import { Suspense } from 'react'
-import { Button, Eyebrow, TrekCard } from '@/design-system'
+import { Button, Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
 import { ogImage } from '@/lib/seo'
 import { IMG } from '@/lib/assets'
-import { fmt } from '@/content/types'
 import { Reveal } from '@/motion'
 import { TripFilter } from '@/sections/trips/TripFilter'
 import { JsonLd } from '@/seo/JsonLd'
@@ -46,24 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * says. See the note in `src/sections/trips/TripFilter.tsx`.
  */
 export default async function TripsPage() {
-  const [trips, departures] = await Promise.all([
-    getContent().trips.list(),
-    getContent().departures.upcoming(),
-  ])
-
-  /* Which journeys have set dates: the same list the Upcoming trips page and
-     the pop-up read, so the three agree. */
-  const dated = new Map<string, string[]>()
-  for (const departure of departures) {
-    if (!departure.registrationOpen) continue
-    dated.set(departure.trip.slug, [...(dated.get(departure.trip.slug) ?? []), departure.startDate])
-  }
-  const noteFor = (slug: string): string | undefined => {
-    const starts = dated.get(slug)?.sort()
-    if (!starts?.length) return undefined
-    const next = fmt.date(starts[0]!)
-    return starts.length === 1 ? `Set departure · ${next}` : `${starts.length} set departures · next ${next}`
-  }
+  const trips = await getContent().trips.list()
   const present = [...new Set(trips.map((t) => t.type))]
 
   return (
@@ -158,20 +141,12 @@ export default async function TripsPage() {
             */}
           {trips.map((t, i) => (
             <div key={t.slug} data-trip-type={t.type}>
-              <TrekCard
-                href={`/trips/${t.slug}`}
+              <TripCard
+                trip={t}
+                short={false}
                 size="lg"
                 kera={false}
-                image={t.heroImage}
-                imageAlt={t.heroAlt}
-                title={t.title}
-                region={fmt.regions(t)}
-                days={fmt.duration(t)}
-                altitude={fmt.altitude(t)}
-                difficulty={t.difficulty}
-                price={fmt.price(t)}
                 excerpt={t.excerpt}
-                note={noteFor(t.slug)}
                 priority={i < 2}
               />
             </div>
