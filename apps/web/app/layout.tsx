@@ -42,7 +42,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ])
 
   return (
-    <html lang="en">
+    /* MOTION_READY adds a class to <html> before React hydrates, on purpose:
+       entrance motion must be armed before first paint. Without this, every
+       page load logs a hydration mismatch about that one attribute. */
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link
           rel="preload"

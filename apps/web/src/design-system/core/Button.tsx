@@ -49,9 +49,11 @@ const V: Record<Variant, CSSProperties & { fill?: string; hoverColor?: string; h
 }
 
 const S: Record<Size, CSSProperties> = {
-  sm: { padding: '10px 18px', fontSize: '.75rem' },
-  md: { padding: '14px 28px', fontSize: '.875rem' },
-  lg: { padding: '18px 36px', fontSize: '.9375rem' },
+  /* Vertical padding is the design's less half the extra line height (1.25
+     rather than 1), so a one-line button is exactly the height it was drawn. */
+  sm: { padding: '8.5px 18px', fontSize: '.75rem' },
+  md: { padding: '12.25px 28px', fontSize: '.875rem' },
+  lg: { padding: '16.125px 36px', fontSize: '.9375rem' },
 }
 
 export type ButtonProps = {
@@ -105,11 +107,16 @@ export function Button({
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.45 : 1,
     textDecoration: 'none',
-    lineHeight: 1,
+    /* Room for a second line, should a label wrap on a phone. */
+    lineHeight: 1.25,
     transition:
       'color var(--dur-slow) var(--ease-settle),border-color var(--dur-slow) var(--ease-settle),transform var(--dur-quick) var(--ease-breath)',
     transform: act ? 'scale(.985)' : 'none',
-    whiteSpace: 'nowrap',
+    /* One line where it fits, and wraps where it would not: a long label in
+       spaced capitals ran 20px past the edge of a 320px phone, and a button
+       wider than the screen is a sideways scroll on every page it is on. */
+    maxWidth: '100%',
+    textAlign: 'center',
   }
 
   const vv = { ...v }
