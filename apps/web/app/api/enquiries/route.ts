@@ -107,6 +107,9 @@ export async function POST(request: Request) {
     country: str(body.country, 80),
     phone: str(body.phone, 40),
     tripSlug: str(body.tripSlug, 60),
+    /* From a Register button. The panel checks it against the departure —
+       started, closed, another journey's — and refuses in its own words. */
+    departureId: str(body.departureId, 40),
     travellers: str(body.travellers, 40),
     /* Counts go over the wire as numbers. The form sends the contents of a
        text input, so `"3"` has to become `3` here — sending the string is how

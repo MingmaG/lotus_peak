@@ -6,6 +6,8 @@ import { subscribe } from '@/motion'
 export const SECTIONS: [id: string, label: string][] = [
   ['overview', 'Overview'],
   ['highlights', 'Highlights'],
+  /* Hidden by the page on a journey with no published departures. */
+  ['departures', 'Dates'],
   ['enquiry', 'Enquiry'],
   ['itinerary', 'Itinerary'],
   ['included', 'Included'],

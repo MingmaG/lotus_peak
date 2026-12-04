@@ -2,7 +2,17 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Button, Eyebrow } from '@/design-system'
 import type { Banner } from '@/content/types'
 import { appliesTo, isRunning, useClosed, useNoticeClock } from '@/lib/notices'
@@ -173,7 +183,7 @@ function PageEndBanner({ banner }: { banner: Banner }) {
  * the visitor has started reading; a window that opens on arrival is in the
  * way of the thing they came for.
  */
-const POPUP_DELAY_MS = 6_000
+export const POPUP_DELAY_MS = 6_000
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
@@ -191,12 +201,15 @@ export function BannerPopup({
   pathname,
   renderedAt,
   suppressed,
+  onOpen,
 }: {
   banners: Banner[]
   pathname: string
   renderedAt: number
   /** True while something else is open over the page — the enquiry drawer. */
   suppressed: boolean
+  /** Told when a banner opens, so the departures pop-up can stand down for this page view. */
+  onOpen?: () => void
 }) {
   const candidates = useMemo(() => banners.filter((b) => b.placement === 'popup'), [banners])
   const now = useNoticeClock(renderedAt, candidates)
@@ -215,9 +228,10 @@ export function BannerPopup({
          change too, or this same banner qualifies again the moment it closes. */
       markClosed(next.id, next.version)
       setBanner(next)
+      onOpen?.()
     }, POPUP_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [banner, next, suppressed, markClosed])
+  }, [banner, next, suppressed, markClosed, onOpen])
 
   /* Mounted hidden, then shown on the next frame, so the entrance transitions. */
   useEffect(() => {
@@ -241,22 +255,15 @@ export function BannerPopup({
 }
 
 /** Longer than the fade (`--dur-slow`), so the panel is gone before it unmounts. */
-const CLOSE_AFTER_MS = 900
+export const CLOSE_AFTER_MS = 900
 
-function PopupDialog({
-  banner,
-  visible,
-  onClose,
-}: {
-  banner: Banner
-  visible: boolean
-  onClose: () => void
-}) {
-  const panelRef = useRef<HTMLDivElement>(null)
-  const headingId = useId()
-  const image = banner.image
-  const dark = banner.theme === 'ink'
-
+/**
+ * What makes a panel a modal dialog: the page behind stops scrolling, focus
+ * starts on the close button and cannot Tab out, Escape closes it, and focus
+ * goes back where it was afterwards. Shared by the office's pop-up and the
+ * departures pop-up, so the two behave alike.
+ */
+export function useModalPanel(panelRef: RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
     const restoreTo = document.activeElement as HTMLElement | null
     const { overflow } = document.body.style
@@ -270,7 +277,11 @@ function PopupDialog({
         return
       }
       if (e.key !== 'Tab' || !panel) return
-      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
+      /* Rendered ones only. The first and last that can actually take
+         focus are the ends of the loop; one with no box is not. */
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]'),
+      )
       if (items.length === 0) return
       const first = items[0]!
       const last = items[items.length - 1]!
@@ -288,7 +299,24 @@ function PopupDialog({
       document.body.style.overflow = overflow
       restoreTo?.focus?.()
     }
-  }, [onClose])
+  }, [panelRef, onClose])
+}
+
+function PopupDialog({
+  banner,
+  visible,
+  onClose,
+}: {
+  banner: Banner
+  visible: boolean
+  onClose: () => void
+}) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const headingId = useId()
+  const image = banner.image
+  const dark = banner.theme === 'ink'
+
+  useModalPanel(panelRef, onClose)
 
   return (
     <div
