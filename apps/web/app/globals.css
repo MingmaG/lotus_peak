@@ -1535,3 +1535,10 @@ a.lp-team-photo:hover img { transform: scale(1.03) }
    section strip's 56px), instead of under both of them. */
 #enquiry,
 #departures { scroll-margin-top: calc(var(--nav-h, 88px) + 56px) }
+
+/* Included / not included on a journey's page — a tick or a cross before each line. */
+.lp-included{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-4)}
+.lp-included li{display:grid;grid-template-columns:auto 1fr;gap:var(--space-3);align-items:start;padding-bottom:var(--space-4);border-bottom:1px solid var(--border-hairline);color:var(--text-muted)}
+.lp-included-mark{margin-top:.3em;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lp-included[data-mark="yes"] .lp-included-mark{stroke:var(--mark-yes)}
+.lp-included[data-mark="no"] .lp-included-mark{stroke:var(--mark-no)}
