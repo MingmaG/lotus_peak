@@ -63,7 +63,7 @@ interface Form extends ScheduleForm {
 
 const PLACEMENTS: { value: Placement; label: string; hint: string }[] = [
   { value: 'PAGE_END', label: 'Above the footer', hint: 'A band at the end of the page. Quiet, and seen by everyone who reads to the end.' },
-  { value: 'POPUP', label: 'Pop-up', hint: 'Opens once, a few seconds in. Closed, it stays closed for that visitor until you edit it.' },
+  { value: 'POPUP', label: 'Pop-up', hint: 'Opens over the page, in its turn after the departures pop-up and any pop-up above it in this list. You choose how soon and how often.' },
 ];
 
 const LAYOUTS: { value: Layout; label: string }[] = [
@@ -104,7 +104,7 @@ function LayoutSketch({ layout }: { layout: Layout }) {
  *
  * Two places to put one. Above the footer is the default, because it costs a
  * visitor nothing; a pop-up interrupts, so it opens once and late, and the
- * website never shows more than one pop-up on a page.
+ * pop-ups open one after another, in the order of this list.
  */
 export function BannersScreen({
   canWrite,
@@ -121,7 +121,7 @@ export function BannersScreen({
       queryKey="banners"
       basePath="/banners"
       title="Banners"
-      description="Promotions with a photograph and a paragraph — above the footer, or as a pop-up. Earlier in this list wins where two would share a place."
+      description="Promotions with a photograph and a paragraph — above the footer, or as a pop-up. Drag to set the order: bands stack in it, and pop-ups open one after another in it, after the departures pop-up."
       editId={editId}
       primary={(row) => row.name || row.heading}
       thumbnail={(row) => row.image?.thumbnailUrl ?? row.image?.url ?? null}

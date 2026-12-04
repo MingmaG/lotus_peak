@@ -73,8 +73,8 @@ export function PopupTimingFields({
         label="Opens after"
         hint={
           delaySeconds === 0
-            ? 'As soon as the page can show it.'
-            : `${delaySeconds} second${delaySeconds === 1 ? '' : 's'} after the page starts to load.`
+            ? 'As soon as the page can show it — or as soon as the pop-up before it closes.'
+            : `${delaySeconds} second${delaySeconds === 1 ? '' : 's'} after the page starts to load, or after the pop-up before it closes.`
         }
       >
         <div className="flex items-center gap-2">
