@@ -166,14 +166,13 @@ function Dialog({
 
         {/* A list, so a screen reader says how many there are before the first. */}
         <ul className="lp-upcoming-list" aria-label="Upcoming trips">
-          {departures.map((d, i) => (
+          {departures.map((d) => (
             <li key={d.id}>
               <DepartureCard
                 departure={d}
                 trip={d.trip}
                 image={d.image ?? d.trip.image}
                 now={now}
-                primary={i === 0}
                 onRegister={onRegister}
               />
             </li>

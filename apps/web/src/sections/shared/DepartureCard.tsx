@@ -24,7 +24,6 @@ export function DepartureCard({
   trip,
   image,
   now,
-  primary = false,
   showTrip = true,
   onRegister,
 }: {
@@ -34,11 +33,6 @@ export function DepartureCard({
   image: BannerImage | null
   /** The visitor's clock — see `useNoticeClock`. */
   now: number
-  /**
-   * The one filled button in its group. The design allows one per section;
-   * the rest are outline, and the eye still finds the first.
-   */
-  primary?: boolean
   /** Off on the journey's own page, where the title is already the page. */
   showTrip?: boolean
   /** Before the drawer opens — the pop-up closes itself here. */
@@ -102,9 +96,12 @@ export function DepartureCard({
             <span aria-hidden="true" />
           )}
           {open ? (
+            /* Outline on every card. Filling only the first one made the cards
+               in a row disagree for no reason a visitor could see, and filling
+               all of them would break the design's one filled button per section. */
             <Button
               size="sm"
-              variant={primary ? 'primary' : 'outline'}
+              variant="outline"
               onClick={() => {
                 onRegister?.()
                 register({ tripSlug: trip.slug, tripTitle: trip.title, departure })

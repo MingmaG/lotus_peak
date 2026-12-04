@@ -49,9 +49,6 @@ export function DepartureGrid({
   const ahead = items.filter(({ departure }) => stillAhead(departure, now))
   if (ahead.length === 0) return <>{empty}</>
 
-  /* The first open one carries the section's single filled button. */
-  const firstOpen = ahead.find(({ departure }) => departure.registrationOpen)?.departure.id
-
   return (
     <ul className="lp-departure-list" aria-label={label}>
       {ahead.map(({ departure, trip, image }) => (
@@ -61,7 +58,6 @@ export function DepartureGrid({
             trip={trip}
             image={image}
             now={now}
-            primary={departure.id === firstOpen}
             showTrip={showTrip}
           />
         </li>
