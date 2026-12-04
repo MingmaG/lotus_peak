@@ -1357,58 +1357,203 @@ a.lp-departure-photo { display: block }
   list-style: none;
 }
 
-/* The pop-up: the banner pop-up's panel, widened to hold up to three across. */
+/*
+ * The coming-departures pop-up: a carousel on an ink banner's blue.
+ *
+ * One slide in view and the edge of the next — the edge is half the hint that
+ * there is more, the dots and arrows beneath are the rest. Each slide is the
+ * departure card laid on its side (photograph beside the words), so the sheet
+ * is one short row whatever the number of dates.
+ */
 .lp-popup-panel.lp-upcoming-panel {
   display: block;
-  width: min(100%, 1080px);
-  padding: var(--space-7) var(--space-6) var(--space-5);
+  width: min(100%, 900px);
+  padding: var(--space-6) 0 var(--space-5);
+  background: var(--surface-ground);
+  color: var(--text-on-ground);
 }
-.lp-upcoming-panel[data-count="1"] { width: min(100%, 440px) }
-.lp-upcoming-panel[data-count="2"] { width: min(100%, 780px) }
-.lp-upcoming-head { padding-right: var(--space-7) }
-.lp-upcoming-heading { margin-top: var(--space-3); font-size: var(--text-h3); color: var(--ink) }
+.lp-upcoming-panel[data-single] { width: min(100%, 720px) }
+.lp-upcoming-head { padding: 0 var(--space-9) 0 var(--space-6) }
+.lp-upcoming-heading { margin-top: var(--space-2); font-size: var(--text-h3); color: var(--text-on-ground) }
 .lp-upcoming-list {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  display: flex;
   gap: var(--space-4);
   margin: var(--space-5) 0 0;
-  padding: 0;
+  padding: 0 var(--space-6);
   list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--space-6);
+  scrollbar-width: none;
 }
-.lp-upcoming-panel[data-count="1"] .lp-upcoming-list { --cols: 1 }
-.lp-upcoming-panel[data-count="2"] .lp-upcoming-list { --cols: 2 }
-.lp-upcoming-foot { display: flex; justify-content: flex-end; margin-top: var(--space-4) }
-/* Smaller than a journey page's card title: three of these share a sheet,
-   and on a phone the Register button has to be within a thumb's reach. */
-.lp-upcoming-panel .lp-departure-title { font-size: var(--text-lead) }
+.lp-upcoming-list::-webkit-scrollbar { display: none }
+.lp-upcoming-list > li { flex: 0 0 86%; scroll-snap-align: start }
+.lp-upcoming-panel[data-single] .lp-upcoming-list > li { flex-basis: 100% }
 
-@media (max-width: 900px) {
-  .lp-upcoming-panel[data-count="3"] .lp-upcoming-list { --cols: 2 }
+.lp-carousel-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6) 0;
 }
+.lp-carousel-dots { display: flex; margin-right: auto }
+/* A 24px target around an 8px dot; the current one stretches into a saffron
+   dash, the accent this ground carries. */
+.lp-carousel-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lp-carousel-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--border-on-ground);
+  transition: width var(--dur-slow) var(--ease-settle), background-color var(--dur-slow) var(--ease-settle);
+}
+.lp-carousel-dot[aria-current='true']::before { width: 20px; background: var(--saffron) }
+.lp-carousel-dot:hover::before { background: var(--text-on-ground-muted) }
+.lp-carousel-dot[aria-current='true']:hover::before { background: var(--saffron) }
+.lp-carousel-all {
+  font-size: var(--text-small);
+  color: var(--text-on-ground);
+  text-decoration: underline;
+  text-decoration-color: var(--border-on-ground);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  transition: text-decoration-color var(--dur-quick) var(--ease-breath);
+}
+.lp-carousel-all:hover { color: var(--text-on-ground); text-decoration-color: currentColor }
+.lp-upcoming-panel[data-single] .lp-carousel-all { margin-left: auto }
+.lp-carousel-arrows { display: flex; gap: var(--space-2) }
+.lp-carousel-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-on-ground);
+  border-radius: var(--radius-pill);
+  background: var(--surface-on-ground);
+  color: var(--text-on-ground);
+  cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-breath), color var(--dur-quick) var(--ease-breath);
+}
+.lp-carousel-arrow:hover { background: var(--paper); color: var(--ink) }
+.lp-carousel-dot:focus-visible,
+.lp-carousel-arrow:focus-visible,
+.lp-carousel-all:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+
+/* A slide: the departure card on its side, on the deeper blue. */
+.lp-departure--slide {
+  background: var(--surface-ground-deep);
+  border-color: var(--border-on-ground);
+  color: var(--text-on-ground);
+}
+.lp-departure--photo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) }
+.lp-departure--slide .lp-departure-photo { aspect-ratio: auto; min-height: 100%; background: var(--surface-on-ground) }
+.lp-departure--slide .lp-departure-body { gap: var(--space-2); padding: var(--space-5) }
+.lp-departure--slide .lp-departure-title { font-size: var(--text-lead); color: var(--text-on-ground) }
+.lp-departure--slide .lp-departure-title-link:hover { color: var(--sky-soft) }
+.lp-departure--slide .lp-departure-meta,
+.lp-departure--slide .lp-departure-note,
+.lp-departure--slide .lp-departure-per,
+.lp-departure--slide .lp-departure-closed,
+.lp-departure--slide .lp-departure-price s { color: var(--text-on-ground-muted) }
+.lp-departure--slide .lp-departure-price { color: var(--text-on-ground) }
+/* The words are on the journey's page, a tap away; here they would only make
+   the slide taller, and a short slide is the point. The office's note on a
+   departure ("Two places left at this price") is short and still shows. */
+.lp-departure--slide .lp-departure-words { display: none }
+.lp-departure--slide .lp-departure-guide { padding-top: var(--space-2); border-top: 1px solid var(--border-on-ground) }
+.lp-departure--slide .lp-departure-portrait { width: 32px; height: 32px }
+.lp-departure--slide .lp-departure-guide-name { color: var(--text-on-ground) }
+.lp-departure--slide .lp-departure-guide-link:hover .lp-departure-guide-name { color: var(--sky-soft) }
+
 /*
- * A phone: one card at a time, swiped sideways inside the sheet.
- *
- * The strip scrolls; the page never does. Each card is a little narrower than
- * the sheet so the edge of the next one shows, which is the whole of the hint
- * that there is more — no arrows, no dots, nothing that moves on its own.
+ * A phone: the lower part of the screen, as a banner's pop-up is — the sheet
+ * rises from the bottom edge (`.lp-popup` above), and the slide is a short
+ * row with a narrow photograph, so the page stays visible above it.
  */
 @media (max-width: 720px) {
-  .lp-popup-panel.lp-upcoming-panel { padding: var(--space-6) 0 var(--space-4) }
-  .lp-upcoming-head,
-  .lp-upcoming-foot { padding-left: var(--space-4); padding-right: var(--space-4) }
-  .lp-upcoming-head { padding-right: var(--space-8) }
-  .lp-upcoming-list {
-    display: flex;
-    gap: var(--space-3);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 var(--space-4);
-    padding: 0 var(--space-4) var(--space-2);
+  .lp-popup-panel.lp-upcoming-panel { padding: var(--space-5) 0 var(--space-4) }
+  .lp-upcoming-head { padding: 0 var(--space-9) 0 var(--space-4) }
+  .lp-upcoming-heading { font-size: var(--text-lead) }
+  .lp-upcoming-list { margin-top: var(--space-4); gap: var(--space-3); padding: 0 var(--space-4); scroll-padding: 0 var(--space-4) }
+  .lp-upcoming-list > li { flex-basis: 88% }
+  .lp-departure--photo { grid-template-columns: 88px minmax(0, 1fr) }
+  .lp-departure--slide .lp-departure-body { padding: var(--space-4) }
+  /* Two lines of title and one of places at most: a long journey name must
+     not make the sheet climb the screen. The whole name is a tap away. */
+  .lp-departure--slide .lp-departure-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--text-body-size);
   }
-  .lp-upcoming-list > li { flex: 0 0 85%; scroll-snap-align: start }
-  .lp-upcoming-panel[data-count="1"] .lp-upcoming-list > li { flex-basis: 100% }
-  .lp-departure-photo { aspect-ratio: 16 / 9 }
+  .lp-departure--slide .lp-departure-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .lp-departure--slide .lp-departure-guide { display: none }
+  .lp-departure--slide .lp-departure-foot { padding-top: var(--space-2) }
+  .lp-carousel-bar { padding: var(--space-3) var(--space-4) 0; gap: var(--space-3) }
+  .lp-carousel-arrows { display: none }
+}
+/* A journey page's own list of dates, on a phone: a wide, shorter photograph,
+   so the dates and the Register button reach the screen sooner. */
+@media (max-width: 720px) {
+  .lp-departure:not(.lp-departure--slide) .lp-departure-photo { aspect-ratio: 16 / 9 }
+}
+
+/* Back to top (sections/shared/BackToTop.tsx). Bottom right, under the dignity
+   rail, which stands a --space-9 off the bottom edge; on a phone the rail is
+   gone and the corner is the button's alone. Same 45 as the WhatsApp button in
+   the other corner: over the page, under the nav, the drawer and the pop-ups. */
+.lp-to-top {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--border-on-ground);
+  border-radius: 50%;
+  background: var(--surface-ground);
+  color: var(--text-on-ground);
+  box-shadow: var(--shadow-lift);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(var(--space-2));
+  transition:
+    opacity var(--dur-slow) var(--ease-settle),
+    transform var(--dur-slow) var(--ease-settle),
+    visibility 0s linear var(--dur-slow),
+    background-color var(--dur-quick) var(--ease-breath);
+}
+.lp-to-top[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-settle),
+    transform var(--dur-slow) var(--ease-settle),
+    visibility 0s,
+    background-color var(--dur-quick) var(--ease-breath);
+}
+.lp-to-top:hover { background: var(--sky-deep) }
+.lp-to-top:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px }
+@media (max-width: 620px) {
+  .lp-to-top { right: var(--space-4); bottom: var(--space-4); width: 44px; height: 44px }
 }
 
 /* ---------------------------------------------------------------------------
