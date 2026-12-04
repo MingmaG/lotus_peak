@@ -320,6 +320,7 @@ async function base(settings: SiteSettings): Promise<ApiSite> {
     },
     announcements: [],
     banners: [],
+    upcomingDepartures: [],
   }
 }
 

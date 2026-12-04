@@ -3,6 +3,8 @@ import type {
   ApiAnnouncement,
   ApiBanner,
   ApiActivity,
+  ApiDeparture,
+  ApiUpcomingDeparture,
   ApiAddress,
   ApiContactChannel,
   ApiPage,
@@ -47,6 +49,10 @@ import type {
   SiteSettings,
   Announcement,
   Banner,
+  BannerImage,
+  Departure,
+  DepartureStatus,
+  UpcomingDeparture,
   Trip,
   TripPhoto,
   TripSections,
@@ -186,6 +192,7 @@ export function toTripSummary(row: ApiTripSummary, index: number): Trip {
     culture: [],
     posts: [],
     related: [],
+    departures: [],
   }
 }
 
@@ -285,6 +292,7 @@ export function toTrip(row: ApiTrip): Trip {
     culture: row.culture.map((c, i) => toCultureArticle(c, i)),
     posts: row.posts.map((p, i) => toPostSummary(p, i)),
     related: row.related.map((t, i) => toTripSummary(t, i)),
+    departures: row.departures.map(toDeparture),
   }
 }
 
@@ -543,6 +551,7 @@ export function toSettings(site: ApiSite): SiteSettings {
     },
     announcements: site.announcements.map(toAnnouncement).filter((row) => row.message),
     banners: site.banners.map(toBanner),
+    upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
   }
 }
 
@@ -584,15 +593,7 @@ export function toBanner(row: ApiBanner): Banner {
     eyebrow: row.eyebrow,
     heading: row.heading,
     body: renderStoredRichText(row.body),
-    image: row.image
-      ? {
-          src: row.image.url,
-          alt: row.image.decorative ? '' : row.image.alt,
-          width: row.image.width || null,
-          height: row.image.height || null,
-          focal: row.image.focal,
-        }
-      : null,
+    image: toCardImage(row.image),
     href: row.href,
     linkLabel: row.linkLabel,
     secondaryHref: row.secondaryHref,
@@ -785,5 +786,72 @@ export function toPerson(row: ApiPerson): Person {
     photo: row.photo ? imagePath(row.photo) : null,
     photoAlt: row.photo?.alt,
     languages: row.languages,
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Departures                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A photograph that travels on its record — alt, size and focal point with
+ * it — for a client component, where the media registry is not available
+ * (docs/CUTOVER.md). Banners, departure cards and guides' portraits.
+ */
+function toCardImage(image: ApiImage | null): BannerImage | null {
+  if (!image) return null
+  return {
+    src: image.url,
+    alt: image.decorative ? '' : image.alt,
+    width: image.width || null,
+    height: image.height || null,
+    focal: image.focal,
+  }
+}
+
+const DEPARTURE_STATUS = {
+  OPEN: 'open',
+  GUARANTEED: 'guaranteed',
+  FEW_PLACES: 'few-places',
+  CLOSED: 'closed',
+  CANCELLED: 'cancelled',
+} as const satisfies Record<ApiDeparture['status'], DepartureStatus>
+
+export function toDeparture(row: ApiDeparture): Departure {
+  return {
+    id: row.id,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    priceUsd: row.priceUsd,
+    wasPriceUsd: row.wasPriceUsd,
+    status: DEPARTURE_STATUS[row.status],
+    note: row.note,
+    isFixed: row.isFixed,
+    registrationOpen: row.registrationOpen,
+    summary: row.summary,
+    image: toCardImage(row.image),
+    guide: row.guide
+      ? {
+          name: row.guide.name,
+          role: row.guide.role,
+          bio: renderStoredRichText(row.guide.bio),
+          photo: toCardImage(row.guide.photo),
+          languages: row.guide.languages,
+        }
+      : null,
+  }
+}
+
+export function toUpcomingDeparture(row: ApiUpcomingDeparture): UpcomingDeparture {
+  return {
+    ...toDeparture(row),
+    trip: {
+      slug: row.trip.slug,
+      title: row.trip.title,
+      excerpt: row.trip.excerpt,
+      regions: row.trip.regions,
+      durationDays: row.trip.durationDays,
+      image: toCardImage(row.trip.heroImage),
+    },
   }
 }

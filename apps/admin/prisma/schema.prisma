@@ -595,6 +595,7 @@ model Media {
   companyMarks      CompanyProfile[]  @relation("CompanyMark")
   siteOgImages      CompanyProfile[]  @relation("CompanyOgImage")
   bannerImages      Banner[]          @relation("BannerImage")
+  departureImages   Departure[]       @relation("DepartureImage")
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1058,12 +1059,33 @@ model Departure {
 
   isPublished Boolean @default(true)
 
-  bookings Booking[]
+  /// Offered in the "coming departures" pop-up as well as on the journey page.
+  ///
+  /// Apart from `isPublished` because the pop-up interrupts every page of the
+  /// site, and not every published date deserves that — the office picks the
+  /// two or three it wants people to see on arrival.
+  showInPopup Boolean @default(false)
+  /// The photograph on the departure's card. Null falls back to the journey's
+  /// hero, which is the right picture far more often than not.
+  imageId     String?
+  image       Media?  @relation("DepartureImage", fields: [imageId], references: [id], onDelete: SetNull)
+  /// A sentence or two for the card. Null falls back to the journey's excerpt.
+  summary     String?
+
+  /// Who leads this departure. Per date rather than per journey: the same
+  /// journey runs in spring with one guide and in autumn with another.
+  /// `SetNull`, so removing a person leaves their departures standing.
+  guideId String?
+  guide   Person? @relation("DepartureGuide", fields: [guideId], references: [id], onDelete: SetNull)
+
+  bookings  Booking[]
+  enquiries Enquiry[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([tripId, startDate])
+  @@index([guideId])
   @@index([startDate])
   @@map("departures")
 }
@@ -1401,6 +1423,8 @@ model Person {
   publishedAt DateTime?
 
   pageLinks PageOnPerson[]
+  /// The departures this person leads.
+  guiding   Departure[]    @relation("DepartureGuide")
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -2154,6 +2178,13 @@ model Enquiry {
   tripId String?
   trip   Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
 
+  /// The dated departure this asks about, when it came from a "Register"
+  /// button — the pop-up or a journey page's list of dates. A registration is
+  /// an enquiry with a date on it, not a second kind of row: it is answered by
+  /// the same people, from the same screen, and becomes a booking the same way.
+  departureId String?
+  departure   Departure? @relation(fields: [departureId], references: [id], onDelete: SetNull)
+
   travellers     String?
   adults         Int?
   children       Int?
@@ -2196,6 +2227,7 @@ model Enquiry {
   @@index([status, createdAt])
   @@index([assigneeId])
   @@index([tripId])
+  @@index([departureId])
   @@map("enquiries")
 }
 

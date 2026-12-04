@@ -67,6 +67,10 @@ const withAlt = {
     culture: [],
     posts: [],
     related: [],
+    /* No dates in the fixture, for the reason it has no notices: when a
+       journey runs is the office's to say, and an invented one would be a
+       departure somebody could try to register for. */
+    departures: [],
   }),
   activity: (row: Activity): Activity => ({ ...row, imageAlt: altFor(row.image) }),
   season: (row: Season): Season => ({ ...row, imageAlt: altFor(row.image) }),
@@ -246,6 +250,7 @@ function fileSite(): ApiSite {
     },
     announcements: [],
     banners: [],
+    upcomingDepartures: [],
   }
 }
 

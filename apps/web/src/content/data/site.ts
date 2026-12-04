@@ -443,4 +443,5 @@ export const SETTINGS: SiteSettings = {
   },  /* The fixture has no notices: what it would announce is the office's to write. */
   announcements: [],
   banners: [],
+  upcomingDepartures: [],
 }

@@ -26,6 +26,7 @@ import type {
   ApiTrip,
   ApiTripSummary,
   ApiTripTrail,
+  ApiUpcomingDeparture,
   JournalCategory,
 } from '@lotuspeak/api-contracts';
 import type {
@@ -191,7 +192,7 @@ function visible(preview: boolean) {
  * publish they came from.
  */
 export async function getSite(): Promise<ApiSite> {
-  const [company, address, contacts, socials, hours, menus, announcements, banners, settings] =
+  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures] =
     await Promise.all([
       db.companyProfile.findFirst({
         where: { isSingleton: true },
@@ -216,6 +217,7 @@ export async function getSite(): Promise<ApiSite> {
         include: { image: { include: MEDIA_INCLUDE } },
       }),
       db.setting.findMany({ where: { group: 'integrations' } }),
+      upcomingDepartures({ popup: true }),
     ]);
 
   if (!company) {
@@ -391,6 +393,7 @@ export async function getSite(): Promise<ApiSite> {
       secondaryLabel: row.secondaryLabel,
       ...schedule(row),
     })),
+    upcomingDepartures: departures,
   };
 }
 
@@ -453,6 +456,92 @@ function toNavLink(all: MenuItem[]) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Departures                                                                 */
+/* -------------------------------------------------------------------------- */
+
+const DEPARTURE_INCLUDE = {
+  image: { include: MEDIA_INCLUDE },
+  guide: { include: { photo: { include: MEDIA_INCLUDE } } },
+} satisfies Prisma.DepartureInclude;
+
+type DepartureRow = Prisma.DepartureGetPayload<{ include: typeof DEPARTURE_INCLUDE }>;
+
+/**
+ * Published and not yet started, as of *this* request.
+ *
+ * A function, not a constant. This was `startDate: { gte: new Date() }` inside
+ * the module-level `TRIP_INCLUDE`, which evaluated `new Date()` once, when the
+ * process started — so a departure that had left last week was still offered
+ * on its journey page until the panel was next restarted.
+ */
+function futureDepartures() {
+  return { isPublished: true, startDate: { gt: new Date() } };
+}
+
+/** Closed and cancelled take no registrations, and nor does a full one. */
+function registrationOpen(row: { status: string; placesLeft: number | null; isPublished: boolean }) {
+  return row.isPublished && row.status !== 'CLOSED' && row.status !== 'CANCELLED' && row.placesLeft !== 0;
+}
+
+function serialiseDeparture(row: DepartureRow): ApiTrip['departures'][number] {
+  return {
+    id: row.id,
+    startDate: row.startDate.toISOString(),
+    endDate: row.endDate.toISOString(),
+    priceUsd: row.priceUsd,
+    placesTotal: row.placesTotal,
+    placesLeft: row.placesLeft,
+    status: row.status,
+    note: row.note,
+    isFixed: row.isFixed,
+    wasPriceUsd: row.wasPriceUsd,
+    registrationOpen: registrationOpen(row),
+    summary: row.summary?.trim() || null,
+    image: img(row.image),
+    /* Only a published, undeleted person is named. A guide the office has
+       taken down is not on the About page, and must not be on a card either. */
+    guide: row.guide && isLive(row.guide) ? serialisePerson(row.guide) : null,
+  };
+}
+
+/**
+ * Departures with their journeys, soonest first: published, not cancelled,
+ * not yet left, on a published journey.
+ *
+ * `popup` narrows it to the ones the office chose for the pop-up, six at
+ * most. Without it this is every one of them — the Departures page, which is
+ * where the menu sends somebody looking for a date.
+ */
+export async function upcomingDepartures(options: { popup?: boolean } = {}): Promise<ApiUpcomingDeparture[]> {
+  const rows = await db.departure.findMany({
+    where: {
+      ...futureDepartures(),
+      ...(options.popup ? { showInPopup: true } : {}),
+      status: { not: 'CANCELLED' },
+      trip: PUBLISHED,
+    },
+    orderBy: { startDate: 'asc' },
+    /* A page of dates is still a page: a hundred is more than this office
+       will ever publish at once, and a cap the query cannot exceed. */
+    take: options.popup ? 6 : 100,
+    include: { ...DEPARTURE_INCLUDE, trip: { include: { hero: { include: MEDIA_INCLUDE } } } },
+  });
+
+  return rows.map((row) => ({
+    ...serialiseDeparture(row),
+    trip: {
+      slug: row.trip.slug,
+      title: row.trip.title,
+      excerpt: row.trip.excerpt,
+      /* The editorial line, as the journey cards print it — not the join. */
+      regions: row.trip.regions,
+      durationDays: row.trip.durationDays,
+      heroImage: img(row.trip.hero),
+    },
+  }));
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Journeys                                                                   */
 /* -------------------------------------------------------------------------- */
 
@@ -488,9 +577,12 @@ const TRIP_INCLUDE = {
     orderBy: { routeOrder: 'asc' },
     include: { destination: { select: { slug: true, name: true } } },
   },
+  /* The shape only. The `where` here is replaced in `getTrip` by one built at
+     request time — see `futureDepartures`. */
   departures: {
-    where: { isPublished: true, startDate: { gte: new Date() } },
+    where: { isPublished: true },
     orderBy: { startDate: 'asc' },
+    include: DEPARTURE_INCLUDE,
   },
   relatedFrom: { orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.TripInclude;
@@ -545,7 +637,7 @@ export async function getTrip(
 ): Promise<ApiTrip | null> {
   const trip = await db.trip.findFirst({
     where: { slug, ...visible(options?.preview === true) },
-    include: TRIP_INCLUDE,
+    include: { ...TRIP_INCLUDE, departures: { ...TRIP_INCLUDE.departures, where: futureDepartures() } },
   });
   if (!trip) return null;
 
@@ -767,18 +859,7 @@ async function serialiseTrip(
         return image ? { image, ratio: item.ratio, width: item.width } : null;
       })
       .filter((item): item is NonNullable<typeof item> => item !== null),
-    departures: trip.departures.map((row) => ({
-      id: row.id,
-      startDate: row.startDate.toISOString(),
-      endDate: row.endDate.toISOString(),
-      priceUsd: row.priceUsd,
-      placesTotal: row.placesTotal,
-      placesLeft: row.placesLeft,
-      status: row.status,
-      note: row.note,
-      isFixed: row.isFixed,
-      wasPriceUsd: row.wasPriceUsd,
-    })),
+    departures: trip.departures.map(serialiseDeparture),
     sections: {
       gallery: trip.showGallery,
       destinations: trip.showDestinations,
@@ -1392,7 +1473,14 @@ export async function listPeople(): Promise<ApiPerson[]> {
     include: { photo: { include: MEDIA_INCLUDE } },
   });
 
-  return rows.map((row) => ({
+  return rows.map(serialisePerson);
+}
+
+/** One person, as the About page and a departure's guide both print them. */
+function serialisePerson(
+  row: Prisma.PersonGetPayload<{ include: { photo: { include: typeof MEDIA_INCLUDE } } }>,
+): ApiPerson {
+  return {
     id: row.id,
     name: row.name,
     role: row.role,
@@ -1400,7 +1488,7 @@ export async function listPeople(): Promise<ApiPerson[]> {
     photo: img(row.photo),
     languages: row.languages,
     socials: Array.isArray(row.socials) ? (row.socials as unknown as ApiSocialLink[]) : [],
-  }));
+  };
 }
 
 /* -------------------------------------------------------------------------- */
