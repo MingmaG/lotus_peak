@@ -555,6 +555,7 @@ export function toSettings(site: ApiSite): SiteSettings {
     banners: site.banners.map(toBanner),
     upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
     departuresPopup: site.departuresPopup,
+    motion: site.motion,
   }
 }
 

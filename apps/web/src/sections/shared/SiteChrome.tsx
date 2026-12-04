@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
@@ -17,6 +17,7 @@ import {
 import { Dignities, Halo } from '@/motion'
 import { ENQUIRY_LIMITS, countWords } from '@lotuspeak/api-contracts'
 import { enquiryErrors } from '@/lib/enquiry-rules'
+import { interceptGlideLinks } from '@/lib/glide'
 import { sendEnquiry } from '@/lib/send-enquiry'
 import type { Destination, SiteSettings, Trip } from '@/content/types'
 import { AnnouncementBar } from './AnnouncementBar'
@@ -88,14 +89,21 @@ export function SiteChrome({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [preselect, setPreselect] = useState<string | undefined>()
   /**
-   * Whether the office's own pop-up banner is waiting to open on this page
-   * view, or has opened.
-   *
-   * At most one pop-up a page view, and the office's banner goes first — it
-   * is the thing somebody chose to say today. The departures pop-up stands
-   * down while a banner is due, whichever of the two has the shorter delay.
+   * The pop-up queue: the departures pop-up first, then the office's banners
+   * in their order. `departuresDue` is null until the departures pop-up knows
+   * whether it has anything for this visitor; banners wait until it is false.
+   * `departuresDone` is when it closed, so the first banner counts from then.
    */
-  const [bannerPopupDue, setBannerPopupDue] = useState(false)
+  const [departuresDue, setDeparturesDue] = useState<boolean | null>(null)
+  const [departuresDone, setDeparturesDone] = useState<number | null>(null)
+  /* The page a pop-up's link is leaving. Nothing more opens on it while the
+     next page loads; on that page the queue carries on. */
+  const [leaving, setLeaving] = useState<string | null>(null)
+  const onLeave = useCallback(() => setLeaving(window.location.pathname), [])
+  /* The page a visitor reached through a Register button or a departure card.
+     They came to fill in the form; a pop-up opening over it is in the way. */
+  const [registering, setRegistering] = useState<string | null>(null)
+  const held = leaving === pathname || registering === pathname
   const [toast, setToast] = useState<string | null>(null)
 
   const notify = useCallback((message: string) => {
@@ -116,9 +124,14 @@ export function SiteChrome({
     [open, notify, email, captchaSiteKey],
   )
 
+  /* A link to a journey's dates or enquiry form glides there (lib/glide.ts). */
+  const router = useRouter()
+  useEffect(() => interceptGlideLinks((href, options) => router.push(href, options), setRegistering), [router])
+
   // Close the drawer on navigation.
   useEffect(() => {
     setDrawerOpen(false)
+    setDeparturesDone(null)
   }, [pathname])
 
   /* The Upcoming trips page is the one the office wants noticed, so its link
@@ -200,8 +213,9 @@ export function SiteChrome({
         banners={settings.banners}
         pathname={pathname}
         renderedAt={renderedAt}
-        suppressed={drawerOpen}
-        onDue={setBannerPopupDue}
+        suppressed={drawerOpen || held || departuresDue !== false}
+        after={departuresDone}
+        onLeave={onLeave}
       />
 
       <UpcomingDeparturesPopup
@@ -209,7 +223,10 @@ export function SiteChrome({
         timing={settings.departuresPopup}
         pathname={pathname}
         renderedAt={renderedAt}
-        suppressed={drawerOpen || bannerPopupDue}
+        suppressed={drawerOpen || held}
+        onDue={setDeparturesDue}
+        onDone={setDeparturesDone}
+        onLeave={onLeave}
       />
 
       {settings.whatsapp && <WhatsAppFloat whatsapp={settings.whatsapp} pathname={pathname} trips={trips} />}

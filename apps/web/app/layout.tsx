@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getContent } from '@/content'
 import { IMG } from '@/lib/assets'
 import { siteUrl } from '@/lib/env'
+import { motionStyle } from '@/lib/motion-style'
 import { HIDE_CLOSED_NOTICES } from '@/lib/notice-script'
 import { ogImage } from '@/lib/seo'
 import { SiteChrome } from '@/sections/shared/SiteChrome'
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        <style dangerouslySetInnerHTML={{ __html: motionStyle(settings.motion) }} />
         <script dangerouslySetInnerHTML={{ __html: MOTION_READY }} />
         <script dangerouslySetInnerHTML={{ __html: HIDE_CLOSED_NOTICES }} />
       </head>
