@@ -357,6 +357,13 @@ export interface ApiSite {
   announcements: ApiAnnouncement[];
   /** Live and upcoming banners, both placements, in the office's order. */
   banners: ApiBanner[];
+  /**
+   * The departures the office chose for the pop-up: published, not cancelled,
+   * not yet started, soonest first, at most six. On the site payload rather
+   * than an endpoint of its own because the pop-up is drawn by the layout on
+   * every page, exactly as the banners are.
+   */
+  upcomingDepartures: ApiUpcomingDeparture[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -541,6 +548,43 @@ export interface ApiDeparture {
   isFixed: boolean;
   /** Struck through beside the price, for an early-booking rate. */
   wasPriceUsd: number | null;
+  /**
+   * Whether the office is taking registrations for it, as far as the panel can
+   * say: not closed, not cancelled, and not marked as having no places left.
+   *
+   * The date is the website's to check as well, against the visitor's clock —
+   * the page may have been built yesterday, and a departure that left this
+   * morning must stop offering a Register button this morning. The panel
+   * refuses one either way.
+   */
+  registrationOpen: boolean;
+  /** For the departure's card. Null: the journey's excerpt. */
+  summary: string | null;
+  /** For the departure's card. Null: the journey's hero. */
+  image: ApiImage | null;
+  /**
+   * Who leads it. Null where nobody is chosen yet, or the person chosen has
+   * been unpublished — the site never names somebody the office has taken
+   * down, and says nothing rather than "to be confirmed".
+   */
+  guide: ApiPerson | null;
+}
+
+/**
+ * A departure with enough of its journey to stand on its own — the
+ * "coming departures" pop-up, which is drawn on every page and so cannot
+ * reach for the journey page's record.
+ */
+export interface ApiUpcomingDeparture extends ApiDeparture {
+  trip: {
+    slug: string;
+    title: string;
+    excerpt: string;
+    /** Ordered destination names, joined with a middot by the website. */
+    regions: string[];
+    durationDays: number;
+    heroImage: ApiImage | null;
+  };
 }
 
 export interface ApiTrip {
@@ -1097,6 +1141,12 @@ export interface ApiEnquiryInput {
   country?: string;
   phone?: string;
   tripSlug?: string;
+  /**
+   * The dated departure, when the enquiry came from a Register button. The
+   * panel refuses it when that departure has started, closed, been cancelled
+   * or unpublished, or belongs to a different journey from `tripSlug`.
+   */
+  departureId?: string;
   travellers?: string;
   adults?: number;
   children?: number;
