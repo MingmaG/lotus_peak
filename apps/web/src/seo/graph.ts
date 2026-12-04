@@ -321,6 +321,7 @@ async function base(settings: SiteSettings): Promise<ApiSite> {
     announcements: [],
     banners: [],
     upcomingDepartures: [],
+    departuresPopup: { frequency: 'once', delaySeconds: 3 },
   }
 }
 

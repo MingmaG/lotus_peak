@@ -15,7 +15,7 @@ import {
 } from 'react'
 import { Button, Eyebrow } from '@/design-system'
 import type { Banner } from '@/content/types'
-import { appliesTo, isRunning, useClosed, useNoticeClock } from '@/lib/notices'
+import { appliesTo, isRunning, remainingDelay, useClosed, useNoticeClock, usePageStart } from '@/lib/notices'
 import { Reveal } from '@/motion'
 
 /**
@@ -178,60 +178,69 @@ function PageEndBanner({ banner }: { banner: Banner }) {
 
 /* ----------------------------------------------------------------- popup */
 
-/**
- * How long a page is open before a pop-up may interrupt it. Long enough that
- * the visitor has started reading; a window that opens on arrival is in the
- * way of the thing they came for.
- */
-export const POPUP_DELAY_MS = 6_000
-
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
 /**
- * At most one pop-up per page view, and each one once per visitor.
+ * At most one pop-up per page view, as often as the office chose for each.
  *
  * It counts as seen the moment it opens, not when it is closed — somebody who
- * follows its link, or simply navigates away, has seen it, and opening it
- * again on the next page would be the behaviour that makes people leave a site.
- * An edit to the banner gives it a new version and it may open once more.
+ * follows its link, or simply navigates away, has seen it. How long "seen"
+ * lasts is the banner's frequency (`rememberClosed` in `lib/notices.ts`): for
+ * good, for this visit, until midnight, or only this page. An edit to the
+ * banner gives it a new version and it may open once more.
+ *
+ * Its delay counts from when the page began, not from when this component
+ * woke up — see `usePageStart`. A banner with no delay opens as soon as the
+ * page's script runs.
  */
 export function BannerPopup({
   banners,
   pathname,
   renderedAt,
   suppressed,
-  onOpen,
+  onDue,
 }: {
   banners: Banner[]
   pathname: string
   renderedAt: number
   /** True while something else is open over the page — the enquiry drawer. */
   suppressed: boolean
-  /** Told when a banner opens, so the departures pop-up can stand down for this page view. */
-  onOpen?: () => void
+  /**
+   * Told whether a banner is waiting to open on this page, or has opened. The
+   * departures pop-up stands down while it is, whichever has the shorter
+   * delay: the office's banner is the thing somebody chose to say today.
+   */
+  onDue?: (due: boolean) => void
 }) {
   const candidates = useMemo(() => banners.filter((b) => b.placement === 'popup'), [banners])
   const now = useNoticeClock(renderedAt, candidates)
-  const [closed, markClosed] = useClosed()
+  const [closed, markClosed, ready] = useClosed(pathname)
+  const pageStart = usePageStart(pathname)
   const [banner, setBanner] = useState<Banner | null>(null)
   const [visible, setVisible] = useState(false)
+  /* The page a banner opened on. Closing it must not free the page for the
+     departures pop-up: one pop-up a page view, not one at a time. */
+  const [openedOn, setOpenedOn] = useState<string | null>(null)
 
-  const next = candidates.find(
-    (b) => appliesTo(b, pathname) && isRunning(b, now) && closed[b.id] !== b.version,
-  )
+  const next = ready
+    ? candidates.find((b) => appliesTo(b, pathname) && isRunning(b, now) && closed[b.id] !== b.version)
+    : undefined
+
+  const due = Boolean(banner || next || openedOn === pathname)
+  useEffect(() => onDue?.(due), [due, onDue])
 
   useEffect(() => {
-    if (banner || !next || suppressed) return
+    if (banner || !next || suppressed || openedOn === pathname) return
     const timer = setTimeout(() => {
       /* Through the hook, not straight to storage: the set in memory has to
          change too, or this same banner qualifies again the moment it closes. */
-      markClosed(next.id, next.version)
+      markClosed(next.id, next.version, next.popup.frequency)
       setBanner(next)
-      onOpen?.()
-    }, POPUP_DELAY_MS)
+      setOpenedOn(pathname)
+    }, remainingDelay(next.popup.delaySeconds, pageStart))
     return () => clearTimeout(timer)
-  }, [banner, next, suppressed, markClosed, onOpen])
+  }, [banner, next, suppressed, markClosed, pageStart, pathname, openedOn])
 
   /* Mounted hidden, then shown on the next frame, so the entrance transitions. */
   useEffect(() => {

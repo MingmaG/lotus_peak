@@ -251,6 +251,7 @@ function fileSite(): ApiSite {
     announcements: [],
     banners: [],
     upcomingDepartures: [],
+    departuresPopup: { frequency: 'once', delaySeconds: 3 },
   }
 }
 
