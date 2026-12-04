@@ -361,6 +361,19 @@
     "sitemapPriority": 0.9
   },
   {
+    "slug": "upcoming-trips",
+    "path": "/upcoming-trips",
+    "title": "Upcoming trips",
+    "eyebrow": "Set dates",
+    "lead": "Small groups, on dates already set, each with the guide who leads it. If none of these suits, tell us when you would like to come and we will build the journey around it.",
+    "heroSrc": null,
+    "isSystem": true,
+    "sections": [],
+    "metaTitle": "Upcoming trips",
+    "metaDescription": "Small-group journeys through Bhutan on dates already set, each with the guide who leads it.",
+    "sitemapPriority": 0.8
+  },
+  {
     "slug": "destinations",
     "path": "/destinations",
     "title": "Where we go",

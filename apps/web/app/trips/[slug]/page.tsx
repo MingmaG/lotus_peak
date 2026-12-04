@@ -12,7 +12,9 @@ import { Reveal } from '@/motion'
 import { BandLink } from '@/sections/shared/BandCta'
 import { EnquiryForm } from '@/sections/shared/EnquiryForm'
 import { Centered, Fact, KeraRule, Section } from '@/sections/shared/Section'
+import { NextDeparture } from '@/sections/trip/NextDeparture'
 import { SectionNav } from '@/sections/trip/SectionNav'
+import { TripDepartures } from '@/sections/trip/TripDepartures'
 import { TripFaq, TripItinerary } from '@/sections/trip/TripItinerary'
 import { TripGallery } from '@/sections/trip/TripGallery'
 import { TripHero } from '@/sections/trip/TripHero'
@@ -126,6 +128,9 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
         regions={fmt.regions(trip)}
       />
 
+      {/* No entry for the departures: a ninth label wraps the rail onto a
+          second line at desktop widths, and the dates sit directly above
+          Enquiry, which the rail already reaches. */}
       <SectionNav hide={showGallery ? [] : ['gallery']} />
 
       <Section id="overview" num="01" eyebrow="Overview" style={{ paddingBottom: 0 }}>
@@ -233,6 +238,10 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
               </div>
             </div>
 
+            {trip.departures.length > 0 && (
+              <NextDeparture departures={trip.departures} renderedAt={Date.now()} />
+            )}
+
             {/**
              * The price by party size.
              *
@@ -335,6 +344,37 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
       </Section>
 
       <KeraRule />
+
+      {/**
+        * The journey's dated departures, with the guide for each and a
+        * Register button that opens the drawer with that date chosen.
+        *
+        * Not in the design, which sells journeys rather than dates, and so
+        * drawn only when the office has published one: a journey with none
+        * reads exactly as the design has it. Above the enquiry band, because
+        * a set date is the more specific of the two offers and "or write to
+        * us" is the natural thing to read after it.
+        */}
+      {trip.departures.length > 0 && (
+        <Section
+          id="departures"
+          eyebrow="Upcoming dates"
+          title="Travel on a set date"
+          lead="Small groups, on dates already set. If none of these suits, tell us when you would like to come and we will build the journey around it."
+        >
+          <TripDepartures
+            departures={trip.departures}
+            trip={{
+              slug: trip.slug,
+              title: trip.title,
+              excerpt: trip.excerpt,
+              regions: trip.regions,
+              durationDays: trip.durationDays,
+            }}
+            renderedAt={Date.now()}
+          />
+        </Section>
+      )}
 
       <Section id="enquiry" style={{ background: 'var(--surface-sunken)' }}>
         <div

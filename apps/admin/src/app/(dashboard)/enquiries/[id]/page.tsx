@@ -22,6 +22,9 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
       where: { id },
       include: {
         trip: { select: { id: true, title: true, slug: true } },
+        departure: {
+          select: { id: true, startDate: true, endDate: true, guide: { select: { name: true } } },
+        },
         assignee: { select: { id: true, name: true } },
         notes: {
           orderBy: { createdAt: 'desc' },

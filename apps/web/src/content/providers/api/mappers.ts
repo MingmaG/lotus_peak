@@ -1,6 +1,10 @@
-import { renderStoredRichText } from '@/lib/rich-text'
+import { renderNoticeText, renderStoredRichText } from '@/lib/rich-text'
 import type {
+  ApiAnnouncement,
+  ApiBanner,
   ApiActivity,
+  ApiDeparture,
+  ApiUpcomingDeparture,
   ApiAddress,
   ApiContactChannel,
   ApiPage,
@@ -43,6 +47,12 @@ import type {
   Season,
   SeasonKey,
   SiteSettings,
+  Announcement,
+  Banner,
+  BannerImage,
+  Departure,
+  DepartureStatus,
+  UpcomingDeparture,
   Trip,
   TripPhoto,
   TripSections,
@@ -182,6 +192,7 @@ export function toTripSummary(row: ApiTripSummary, index: number): Trip {
     culture: [],
     posts: [],
     related: [],
+    departures: [],
   }
 }
 
@@ -281,6 +292,7 @@ export function toTrip(row: ApiTrip): Trip {
     culture: row.culture.map((c, i) => toCultureArticle(c, i)),
     posts: row.posts.map((p, i) => toPostSummary(p, i)),
     related: row.related.map((t, i) => toTripSummary(t, i)),
+    departures: row.departures.map(toDeparture),
   }
 }
 
@@ -537,6 +549,59 @@ export function toSettings(site: ApiSite): SiteSettings {
       title: site.defaultSeo.defaultTitle,
       description: site.defaultSeo.description,
     },
+    announcements: site.announcements.map(toAnnouncement).filter((row) => row.message),
+    banners: site.banners.map(toBanner),
+    upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
+  }
+}
+
+/**
+ * An announcement, its message rebuilt from the notice allowlist.
+ *
+ * One whose message sanitises to nothing is dropped rather than drawn as an
+ * empty coloured bar across the top of every page.
+ */
+export function toAnnouncement(row: ApiAnnouncement): Announcement {
+  return {
+    id: row.id,
+    version: row.version,
+    tone: row.tone,
+    label: row.label?.trim() || null,
+    message: renderNoticeText(row.message),
+    href: row.href,
+    linkLabel: row.linkLabel,
+    dismissible: row.dismissible,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    showOn: row.showOn,
+    hideOn: row.hideOn,
+  }
+}
+
+/**
+ * A banner. The photograph travels on the record, alt and size included —
+ * the banner is drawn by a client component, and the media registry is not
+ * there on the client (docs/CUTOVER.md).
+ */
+export function toBanner(row: ApiBanner): Banner {
+  return {
+    id: row.id,
+    version: row.version,
+    placement: row.placement,
+    layout: row.layout,
+    theme: row.theme,
+    eyebrow: row.eyebrow,
+    heading: row.heading,
+    body: renderStoredRichText(row.body),
+    image: toCardImage(row.image),
+    href: row.href,
+    linkLabel: row.linkLabel,
+    secondaryHref: row.secondaryHref,
+    secondaryLabel: row.secondaryLabel,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    showOn: row.showOn,
+    hideOn: row.hideOn,
   }
 }
 
@@ -721,5 +786,72 @@ export function toPerson(row: ApiPerson): Person {
     photo: row.photo ? imagePath(row.photo) : null,
     photoAlt: row.photo?.alt,
     languages: row.languages,
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Departures                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A photograph that travels on its record — alt, size and focal point with
+ * it — for a client component, where the media registry is not available
+ * (docs/CUTOVER.md). Banners, departure cards and guides' portraits.
+ */
+function toCardImage(image: ApiImage | null): BannerImage | null {
+  if (!image) return null
+  return {
+    src: image.url,
+    alt: image.decorative ? '' : image.alt,
+    width: image.width || null,
+    height: image.height || null,
+    focal: image.focal,
+  }
+}
+
+const DEPARTURE_STATUS = {
+  OPEN: 'open',
+  GUARANTEED: 'guaranteed',
+  FEW_PLACES: 'few-places',
+  CLOSED: 'closed',
+  CANCELLED: 'cancelled',
+} as const satisfies Record<ApiDeparture['status'], DepartureStatus>
+
+export function toDeparture(row: ApiDeparture): Departure {
+  return {
+    id: row.id,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    priceUsd: row.priceUsd,
+    wasPriceUsd: row.wasPriceUsd,
+    status: DEPARTURE_STATUS[row.status],
+    note: row.note,
+    isFixed: row.isFixed,
+    registrationOpen: row.registrationOpen,
+    summary: row.summary,
+    image: toCardImage(row.image),
+    guide: row.guide
+      ? {
+          name: row.guide.name,
+          role: row.guide.role,
+          bio: renderStoredRichText(row.guide.bio),
+          photo: toCardImage(row.guide.photo),
+          languages: row.guide.languages,
+        }
+      : null,
+  }
+}
+
+export function toUpcomingDeparture(row: ApiUpcomingDeparture): UpcomingDeparture {
+  return {
+    ...toDeparture(row),
+    trip: {
+      slug: row.trip.slug,
+      title: row.trip.title,
+      excerpt: row.trip.excerpt,
+      regions: row.trip.regions,
+      durationDays: row.trip.durationDays,
+      image: toCardImage(row.trip.heroImage),
+    },
   }
 }

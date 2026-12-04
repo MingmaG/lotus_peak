@@ -19,6 +19,7 @@ import type {
   ApiSite,
   ApiTrip,
   ApiTripSummary,
+  ApiUpcomingDeparture,
 } from '@lotuspeak/api-contracts'
 
 import { contentApiUrl } from '@/lib/env'
@@ -48,6 +49,7 @@ import {
   toSettings,
   toTrip,
   toTripSummary,
+  toUpcomingDeparture,
 } from './mappers'
 
 /**
@@ -106,6 +108,16 @@ export function createApiProvider(): ContentRepository {
 
   return {
     name: 'api',
+
+    departures: {
+      async upcoming() {
+        /* Tagged `trips`: saving a departure, a journey or a person sends it. */
+        const rows = await fetchContent<ApiUpcomingDeparture[]>('/api/public/site/departures', {
+          tags: [REVALIDATE_TAGS.trips],
+        })
+        return rows.map(toUpcomingDeparture)
+      },
+    },
 
     trips: {
       async list({ type, featured, limit } = {}) {

@@ -39,6 +39,8 @@ const schema = z.object({
   email: z.string().trim().email('That does not look like an email address.').max(200),
   country: z.string().trim().max(80).optional(),
   tripSlug: z.string().trim().max(120).optional(),
+  /* A cuid, from a Register button. Checked against the row below. */
+  departureId: z.string().trim().max(40).optional(),
   travellers: z.string().trim().max(80).optional(),
   phone: z
     .string()
@@ -161,6 +163,56 @@ export const POST = publicRoute(
       );
     }
 
+    /**
+     * A registration for a date is refused once that date cannot be had.
+     *
+     * The website hides the button as soon as the visitor's clock passes the
+     * start, and the office closing a departure reaches the site within a
+     * second — but a page left open overnight, or a form posted by something
+     * that is not the website, would still arrive. Refused rather than quietly
+     * recorded without its date, because a traveller told "registered" for a
+     * departure that has gone is a traveller who books flights for it.
+     *
+     * After the rate limit, so this cannot be used to probe which ids exist.
+     */
+    const departure = input.departureId
+      ? await db.departure.findUnique({
+          where: { id: input.departureId },
+          include: { trip: { select: { id: true, slug: true, deletedAt: true } } },
+        })
+      : null;
+
+    if (input.departureId) {
+      if (!departure || !departure.isPublished || departure.trip.deletedAt) {
+        return refuse(
+          'DEPARTURE_CLOSED',
+          'Registration for that date has closed. Tell us when you would like to travel and we will find another.',
+        );
+      }
+      if (input.tripSlug && input.tripSlug !== departure.trip.slug) {
+        return refuse(
+          'DEPARTURE_MISMATCH',
+          'That date belongs to a different journey. Please choose the journey again, then send.',
+        );
+      }
+      if (departure.startDate <= new Date()) {
+        return refuse(
+          'DEPARTURE_LEFT',
+          'That departure has already left. Write to us about another date and we will find one.',
+        );
+      }
+      if (
+        departure.status === 'CLOSED' ||
+        departure.status === 'CANCELLED' ||
+        departure.placesLeft === 0
+      ) {
+        return refuse(
+          'DEPARTURE_CLOSED',
+          'Registration for that date has closed. Tell us when you would like to travel and we will find another.',
+        );
+      }
+    }
+
     const trip = input.tripSlug
       ? await db.trip.findFirst({
           where: { slug: input.tripSlug, deletedAt: null },
@@ -175,11 +227,18 @@ export const POST = publicRoute(
         email: input.email.toLowerCase(),
         phone: input.phone ?? null,
         country: input.country ?? null,
-        tripId: trip?.id ?? null,
+        tripId: trip?.id ?? departure?.trip.id ?? null,
+        departureId: departure?.id ?? null,
         travellers: input.travellers ?? null,
         adults: input.adults ?? null,
         children: input.children ?? null,
-        preferredDates: input.preferredDates ?? null,
+        /* The website writes the dates out for a registration; this is for
+           a caller that sent the id alone, so "When" is never empty on one. */
+        preferredDates:
+          input.preferredDates ??
+          (departure
+            ? `${departure.startDate.toISOString().slice(0, 10)} to ${departure.endDate.toISOString().slice(0, 10)}`
+            : null),
         message: input.message ?? null,
         restDays: input.restDays ?? false,
         source: SOURCE[input.source],

@@ -103,8 +103,12 @@ export async function revalidate(
 export const TAGS_FOR: Record<string, RevalidateTag[]> = {
   /* `journal` because a journey's editor writes the same entry ↔ journey links
      the entry's own editor does, and an entry's page lists its journeys. */
-  trip: ['trips', 'destinations', 'activities', 'journal', 'pages', 'discovery'],
-  departure: ['trips'],
+  /* `site` because the coming-departures pop-up, which the layout reads with
+     the site payload, prints the journey's title, line and photograph. */
+  trip: ['trips', 'destinations', 'activities', 'journal', 'pages', 'discovery', 'site'],
+  /* `site` for the pop-up as well; a departure is drawn there and on its
+     journey's page. */
+  departure: ['trips', 'site'],
   /* The three sections link to each other — a place lists its culture and
      its journal entries, an entry names its places — so a change to any one
      of them touches the pages of the other two. */
@@ -116,9 +120,13 @@ export const TAGS_FOR: Record<string, RevalidateTag[]> = {
   reflection: ['reflections', 'pages'],
   post: ['journal', 'destinations', 'culture', 'discovery'],
   page: ['pages', 'discovery'],
-  person: ['pages'],
+  /* A person is also a departure's guide, named on the journey page and in
+     the pop-up. */
+  person: ['pages', 'trips', 'site'],
   menu: ['navigation', 'site'],
   company: ['site', 'discovery'],
+  /* Announcements and banners ride on the site payload the layout reads. */
+  notice: ['site'],
   redirect: ['redirects'],
   media: ['trips', 'destinations', 'activities', 'seasons', 'culture', 'gallery', 'journal', 'pages', 'site'],
   email: ['emails'],

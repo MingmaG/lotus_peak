@@ -20,6 +20,7 @@ export type TripRecord = Omit<
   | 'overviewImage'
   | 'overviewInset'
   | 'trail'
+  | 'departures'
 > & {
   gallery: [src: string, ratio?: string, width?: string][]
   /**

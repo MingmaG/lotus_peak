@@ -147,6 +147,9 @@ export function route<TBody = undefined, TParams = Record<string, string>>(
       if (result === undefined || result === null) {
         return new NextResponse(null, { status: 204 });
       }
+      /* A download — the departure's registrations as CSV — is still a route
+         with a permission and an audit line; it just is not JSON. */
+      if (result instanceof Response) return result;
       return NextResponse.json(result);
     } catch (error) {
       return toResponse(error);

@@ -124,6 +124,12 @@ export type Trip = {
    * Nothing renders more of them than a `TrekCard` does.
    */
   related: Trip[]
+  /**
+   * Published departures that had not started when the page was built,
+   * soonest first. Empty on a summary, and on most journeys — which are sold
+   * as "we will find a date together" and draw no list of dates at all.
+   */
+  departures: Departure[]
 }
 
 /**
@@ -433,6 +439,127 @@ export type SiteSettings = {
   pledge: { percent: number; beneficiary: string }
   sdfPerNightUsd: number
   defaultSeo: { title: string; description: string }
+  /** Live and upcoming, in the office's order. See `lib/notices.ts` for when each shows. */
+  announcements: Announcement[]
+  banners: Banner[]
+  /** The departures the office chose for the pop-up, soonest first. */
+  upcomingDepartures: UpcomingDeparture[]
+}
+
+/* ---------------------------------------------------------------------------
+   Departures
+   --------------------------------------------------------------------------- */
+
+export type DepartureStatus = 'open' | 'guaranteed' | 'few-places' | 'closed' | 'cancelled'
+
+/**
+ * Who leads a departure. Drawn by client components — the pop-up — so the
+ * photograph travels on the record, alt and size included, as a banner's does.
+ */
+export type DepartureGuide = {
+  name: string
+  role: string
+  /** Sanitised HTML — already through `renderStoredRichText`. */
+  bio: string
+  photo: BannerImage | null
+  languages: string[]
+}
+
+export type Departure = {
+  id: string
+  /** ISO 8601. Formatted by `departureDates`. */
+  startDate: string
+  endDate: string
+  priceUsd: number
+  wasPriceUsd: number | null
+  /**
+   * Printed as a word, never as a count. `placesLeft` is deliberately not on
+   * this type: the design has no urgency in it, and a number a component
+   * cannot read is a number nobody can print as "only 2 left".
+   */
+  status: DepartureStatus
+  note: string | null
+  isFixed: boolean
+  /**
+   * The panel's half of "may somebody register": not closed, not cancelled,
+   * not full. The other half is the date, checked against the visitor's clock
+   * by `canRegister` — the page may be older than the departure.
+   */
+  registrationOpen: boolean
+  /** The office's sentence for the card, or null for the journey's excerpt. */
+  summary: string | null
+  /** The office's photograph for the card, or null for the journey's hero. */
+  image: BannerImage | null
+  guide: DepartureGuide | null
+}
+
+/** A departure with enough of its journey to be drawn away from the journey's page. */
+export type UpcomingDeparture = Departure & {
+  trip: {
+    slug: string
+    title: string
+    excerpt: string
+    regions: string[]
+    durationDays: number
+    image: BannerImage | null
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Announcements and banners
+   --------------------------------------------------------------------------- */
+
+/**
+ * When a notice runs and where — compared against the visitor's clock and
+ * path in the browser, because the page it is on was prerendered and may be
+ * older than the offer it should be showing.
+ */
+export type NoticeSchedule = {
+  startsAt: string | null
+  endsAt: string | null
+  /** Paths, `/trips/*` for everything below. Empty is every page. */
+  showOn: string[]
+  hideOn: string[]
+}
+
+export type NoticeTone = 'general' | 'offer' | 'advisory' | 'festival'
+
+export type Announcement = NoticeSchedule & {
+  id: string
+  /** Changes with every edit, so a closed announcement reopens once it says something new. */
+  version: string
+  tone: NoticeTone
+  label: string | null
+  /** Sanitised HTML — already through `renderNoticeText`. */
+  message: string
+  href: string | null
+  linkLabel: string | null
+  dismissible: boolean
+}
+
+export type BannerImage = {
+  src: string
+  alt: ImageAlt
+  width: number | null
+  height: number | null
+  focal: [x: number, y: number]
+}
+
+export type Banner = NoticeSchedule & {
+  id: string
+  version: string
+  placement: 'page-end' | 'popup'
+  layout: 'image-left' | 'image-right' | 'backdrop'
+  theme: 'paper' | 'mist' | 'ink'
+  eyebrow: string | null
+  heading: string
+  /** Sanitised HTML — already through `renderRichText`. */
+  body: string
+  image: BannerImage | null
+  href: string | null
+  linkLabel: string | null
+  secondaryHref: string | null
+  secondaryLabel: string | null
 }
 
 /* ---------------------------------------------------------------------------

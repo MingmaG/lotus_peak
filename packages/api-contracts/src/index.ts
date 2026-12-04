@@ -353,11 +353,82 @@ export interface ApiSite {
      */
     turnstileSiteKey: string | null;
   };
-  announcement: {
-    message: string;
-    href: string | null;
-    linkLabel: string | null;
-  } | null;
+  /** Live and upcoming bars for the top of the page, in the office's order. */
+  announcements: ApiAnnouncement[];
+  /** Live and upcoming banners, both placements, in the office's order. */
+  banners: ApiBanner[];
+  /**
+   * The departures the office chose for the pop-up: published, not cancelled,
+   * not yet started, soonest first, at most six. On the site payload rather
+   * than an endpoint of its own because the pop-up is drawn by the layout on
+   * every page, exactly as the banners are.
+   */
+  upcomingDepartures: ApiUpcomingDeparture[];
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Announcements and banners                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * When a notice runs, and where.
+ *
+ * Sent with every notice that has not yet ended — including ones that have not
+ * started — because the website is prerendered: a page built at nine has to be
+ * able to show, at ten, the offer that starts at ten, without a rebuild in
+ * between. The website compares these against the visitor's clock.
+ *
+ * `showOn` and `hideOn` are paths; a trailing `/*` matches everything below
+ * it. An empty `showOn` is every page.
+ */
+export interface ApiNoticeSchedule {
+  /** ISO 8601, or null for "from whenever it was switched on". */
+  startsAt: string | null;
+  /** ISO 8601, or null for "until it is switched off". */
+  endsAt: string | null;
+  showOn: string[];
+  hideOn: string[];
+}
+
+export type ApiNoticeTone = 'general' | 'offer' | 'advisory' | 'festival';
+
+export interface ApiAnnouncement extends ApiNoticeSchedule {
+  id: string;
+  /**
+   * Changes whenever the row does. A visitor who closed an announcement is
+   * shown it again once the office has edited it, because it is then a
+   * different thing to say.
+   */
+  version: string;
+  tone: ApiNoticeTone;
+  label: string | null;
+  /** Rich text as stored. The website sanitises it before drawing it. */
+  message: string;
+  href: string | null;
+  linkLabel: string | null;
+  dismissible: boolean;
+}
+
+export type ApiBannerPlacement = 'page-end' | 'popup';
+export type ApiBannerLayout = 'image-left' | 'image-right' | 'backdrop';
+export type ApiBannerTheme = 'paper' | 'mist' | 'ink';
+
+export interface ApiBanner extends ApiNoticeSchedule {
+  id: string;
+  /** As on an announcement: a pop-up closed once opens again after an edit. */
+  version: string;
+  placement: ApiBannerPlacement;
+  layout: ApiBannerLayout;
+  theme: ApiBannerTheme;
+  eyebrow: string | null;
+  heading: string;
+  /** Rich text as stored. */
+  body: string;
+  image: ApiImage | null;
+  href: string | null;
+  linkLabel: string | null;
+  secondaryHref: string | null;
+  secondaryLabel: string | null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -477,6 +548,43 @@ export interface ApiDeparture {
   isFixed: boolean;
   /** Struck through beside the price, for an early-booking rate. */
   wasPriceUsd: number | null;
+  /**
+   * Whether the office is taking registrations for it, as far as the panel can
+   * say: not closed, not cancelled, and not marked as having no places left.
+   *
+   * The date is the website's to check as well, against the visitor's clock —
+   * the page may have been built yesterday, and a departure that left this
+   * morning must stop offering a Register button this morning. The panel
+   * refuses one either way.
+   */
+  registrationOpen: boolean;
+  /** For the departure's card. Null: the journey's excerpt. */
+  summary: string | null;
+  /** For the departure's card. Null: the journey's hero. */
+  image: ApiImage | null;
+  /**
+   * Who leads it. Null where nobody is chosen yet, or the person chosen has
+   * been unpublished — the site never names somebody the office has taken
+   * down, and says nothing rather than "to be confirmed".
+   */
+  guide: ApiPerson | null;
+}
+
+/**
+ * A departure with enough of its journey to stand on its own — the
+ * "coming departures" pop-up, which is drawn on every page and so cannot
+ * reach for the journey page's record.
+ */
+export interface ApiUpcomingDeparture extends ApiDeparture {
+  trip: {
+    slug: string;
+    title: string;
+    excerpt: string;
+    /** Ordered destination names, joined with a middot by the website. */
+    regions: string[];
+    durationDays: number;
+    heroImage: ApiImage | null;
+  };
 }
 
 export interface ApiTrip {
@@ -1033,6 +1141,12 @@ export interface ApiEnquiryInput {
   country?: string;
   phone?: string;
   tripSlug?: string;
+  /**
+   * The dated departure, when the enquiry came from a Register button. The
+   * panel refuses it when that departure has started, closed, been cancelled
+   * or unpublished, or belongs to a different journey from `tripSlug`.
+   */
+  departureId?: string;
   travellers?: string;
   adults?: number;
   children?: number;

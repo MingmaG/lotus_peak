@@ -67,6 +67,10 @@ const withAlt = {
     culture: [],
     posts: [],
     related: [],
+    /* No dates in the fixture, for the reason it has no notices: when a
+       journey runs is the office's to say, and an invented one would be a
+       departure somebody could try to register for. */
+    departures: [],
   }),
   activity: (row: Activity): Activity => ({ ...row, imageAlt: altFor(row.image) }),
   season: (row: Season): Season => ({ ...row, imageAlt: altFor(row.image) }),
@@ -244,7 +248,9 @@ function fileSite(): ApiSite {
       tripadvisorWidgetId: null,
       turnstileSiteKey: null,
     },
-    announcement: null,
+    announcements: [],
+    banners: [],
+    upcomingDepartures: [],
   }
 }
 
@@ -556,6 +562,14 @@ const FILE_PAGES_CONTENT: Record<string, SitePage> = {
 export function createFileProvider(): ContentRepository {
   return {
     name: 'file',
+
+    /* None, for the reason the fixture's journeys carry none: when a journey
+       runs is the office's to say. */
+    departures: {
+      async upcoming() {
+        return []
+      },
+    },
 
     trips: {
       async list({ type, featured, limit } = {}) {

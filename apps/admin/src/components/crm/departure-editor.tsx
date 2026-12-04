@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 
+import { MediaPicker } from '@/components/media/media-picker';
 import { Field } from '@/components/shared/editor-shell';
 import { EditorPage } from '@/components/shared/editor-page';
 import { Input } from '@/components/ui/input';
@@ -16,25 +17,38 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { apiDelete, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDate } from '@/lib/format';
 import type { DepartureForm } from './departure-form';
+import { DepartureRegistrations } from './departure-registrations';
+
+/** Radix's Select has no empty value, so "nobody yet" needs a word of its own. */
+const NO_GUIDE = 'none';
+const SUMMARY_MAX = 280;
 
 /**
  * One departure, on a page of its own.
  *
- * Published departures render as a small table of dates on the journey page.
+ * Published departures are listed on their journey's page, each with a
+ * Register button; the ones switched into the pop-up are also offered to
+ * visitors as they arrive. Below the form, once it exists, is who has
+ * registered.
  */
 export function DepartureEditor({
   initial,
   trips,
+  guides,
   canWrite,
   canDelete,
+  canSeeRegistrations,
 }: {
   initial: DepartureForm;
   trips: { id: string; title: string }[];
+  guides: { id: string; name: string; role: string; published: boolean }[];
   canWrite: boolean;
   canDelete: boolean;
+  canSeeRegistrations: boolean;
 }) {
   const router = useRouter();
   const client = useQueryClient();
@@ -55,6 +69,10 @@ export function DepartureEditor({
         isFixed: form.isFixed,
         wasPriceUsd: form.wasPriceUsd ? Number(form.wasPriceUsd) : null,
         isPublished: form.isPublished,
+        showInPopup: form.showInPopup,
+        imageId: form.image?.id ?? null,
+        summary: form.summary.trim() || null,
+        guideId: form.guideId || null,
       };
       return form.id
         ? apiPatch(`/api/departures/${form.id}`, body)
@@ -86,7 +104,7 @@ export function DepartureEditor({
   return (
     <EditorPage
       title={title}
-      description="Published departures render as a small table of dates on the journey page."
+      description="Published departures are listed on the journey's page with a Register button. Registrations arrive as enquiries with this date on them."
       crumbs={[{ label: 'Departures', href: '/departures' }, { label: title }]}
       backHref="/departures"
       onSave={() => save.mutate()}
@@ -217,6 +235,84 @@ export function DepartureEditor({
           </label>
         </div>
       </div>
+
+      <div className="rounded-lg border bg-card p-5 sm:p-6">
+        <div className="mb-5">
+          <h2 className="text-sm font-medium">The card</h2>
+          <p className="text-xs text-muted-foreground">
+            How this date is drawn in the pop-up and in the journey page’s list. Anything left empty
+            is taken from the journey.
+          </p>
+        </div>
+
+        <div className="space-y-5">
+          <Field
+            label="Guide"
+            hint={
+              guides.find((guide) => guide.id === form.guideId)?.published === false
+                ? 'Not yet published on the People screen, so the site names nobody until they are.'
+                : 'From the People screen. Their photograph, name, role and languages are shown with the date.'
+            }
+          >
+            <Select
+              value={form.guideId || NO_GUIDE}
+              onValueChange={(value) => patch({ guideId: value === NO_GUIDE ? '' : value })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_GUIDE}>Nobody yet</SelectItem>
+                {guides.map((guide) => (
+                  <SelectItem key={guide.id} value={guide.id}>
+                    {guide.name}
+                    {guide.role ? ` · ${guide.role}` : ''}
+                    {guide.published ? '' : ' (not published)'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
+          <MediaPicker
+            label="Photograph"
+            description="Leave it empty for the journey's own photograph."
+            value={form.image}
+            onChange={(image) => patch({ image })}
+          />
+
+          <Field
+            label="Summary"
+            hint={`${form.summary.length} of ${SUMMARY_MAX} characters. Leave it empty for the journey's own line.`}
+          >
+            <Textarea
+              rows={3}
+              maxLength={SUMMARY_MAX}
+              value={form.summary}
+              placeholder="Eleven days timed to the Paro Tshechu, with two quiet days in Bumthang afterwards."
+              onChange={(event) => patch({ summary: event.target.value })}
+            />
+          </Field>
+
+          <label className="flex items-start gap-2 text-sm">
+            <Switch
+              checked={form.showInPopup}
+              disabled={!form.isPublished}
+              onCheckedChange={(showInPopup) => patch({ showInPopup })}
+            />
+            {/* Disabled while unpublished: the pop-up only ever offers what
+                the journey page offers, and a hidden date in it would be a
+                Register button for something the site does not list. */}
+            <span>
+              Offer it in the coming-departures pop-up
+              <span className="block text-xs text-muted-foreground">
+                Shown once to each visitor, a few seconds after they arrive. Up to six dates, soonest
+                first; it stops offering this one the moment it starts.
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      {form.id && canSeeRegistrations && <DepartureRegistrations departureId={form.id} />}
     </EditorPage>
   );
 }
