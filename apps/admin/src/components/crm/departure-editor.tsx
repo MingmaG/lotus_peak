@@ -20,7 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { apiDelete, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDate } from '@/lib/format';
-import type { DepartureForm } from './departure-form';
+import { endFor, type DepartureForm } from './departure-form';
 import { DepartureRegistrations } from './departure-registrations';
 
 /** Radix's Select has no empty value, so "nobody yet" needs a word of its own. */
@@ -44,7 +44,7 @@ export function DepartureEditor({
   canSeeRegistrations,
 }: {
   initial: DepartureForm;
-  trips: { id: string; title: string }[];
+  trips: { id: string; title: string; durationDays: number; priceFromUsd: number }[];
   guides: { id: string; name: string; role: string; published: boolean }[];
   canWrite: boolean;
   canDelete: boolean;
@@ -54,6 +54,39 @@ export function DepartureEditor({
   const client = useQueryClient();
   const [form, setForm] = React.useState(initial);
   const patch = (next: Partial<DepartureForm>) => setForm((current) => ({ ...current, ...next }));
+  const tripOf = (id: string) => trips.find((trip) => trip.id === id);
+  const current = tripOf(form.tripId);
+
+  /**
+   * The end date follows the start while it is still the journey's length
+   * after it. Once the office has typed an end of their own — a departure
+   * with a rest day added — moving the start leaves it alone.
+   */
+  const changeStart = (startDate: string) =>
+    setForm((state) => {
+      const days = tripOf(state.tripId)?.durationDays;
+      const following = days !== undefined && state.endDate === endFor(state.startDate, days);
+      return { ...state, startDate, endDate: following ? endFor(startDate, days) : state.endDate };
+    });
+
+  /**
+   * Choosing another journey for a new departure brings its length and price,
+   * unless the office already changed them from the last journey's.
+   */
+  const changeTrip = (tripId: string) =>
+    setForm((state) => {
+      const before = tripOf(state.tripId);
+      const next = tripOf(tripId);
+      if (!next) return { ...state, tripId };
+      const endUntouched = !before || state.endDate === endFor(state.startDate, before.durationDays);
+      const priceUntouched = !before || state.priceUsd === 0 || state.priceUsd === before.priceFromUsd;
+      return {
+        ...state,
+        tripId,
+        endDate: endUntouched ? endFor(state.startDate, next.durationDays) : state.endDate,
+        priceUsd: priceUntouched ? next.priceFromUsd : state.priceUsd,
+      };
+    });
 
   const save = useMutation({
     mutationFn: () => {
@@ -126,7 +159,7 @@ export function DepartureEditor({
             <Select
               value={form.tripId}
               disabled={form.id !== null}
-              onValueChange={(tripId) => patch({ tripId })}
+              onValueChange={changeTrip}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -144,10 +177,17 @@ export function DepartureEditor({
               <Input
                 type="date"
                 value={form.startDate}
-                onChange={(event) => patch({ startDate: event.target.value })}
+                onChange={(event) => changeStart(event.target.value)}
               />
             </Field>
-            <Field label="Ends">
+            <Field
+              label="Ends"
+              hint={
+                current
+                  ? `The journey is ${current.durationDays} days, so it ends on ${formatDate(endFor(form.startDate, current.durationDays))}. Change it for a departure that differs.`
+                  : undefined
+              }
+            >
               <Input
                 type="date"
                 value={form.endDate}
@@ -157,7 +197,14 @@ export function DepartureEditor({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Price, US$" hint="Per person, for this departure.">
+            <Field
+              label="Price, US$"
+              hint={
+                current
+                  ? `Per person, for this departure. The journey is from US$ ${current.priceFromUsd.toLocaleString('en-GB')}.`
+                  : 'Per person, for this departure.'
+              }
+            >
               <Input
                 type="number"
                 value={form.priceUsd}

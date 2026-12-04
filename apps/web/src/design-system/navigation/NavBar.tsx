@@ -9,7 +9,16 @@ import { SearchSuggest } from '@/components/site/SearchSuggest'
 import { Button } from '../core/Button'
 import { MenuMap } from './MenuMap'
 
-export type NavItem = { label: string; href: string }
+export type NavItem = {
+  label: string
+  href: string
+  /** Drawn in the slow moving colours of `.lp-nav-glow` — the one link the office wants noticed. */
+  highlight?: boolean
+}
+
+/** The label, in the glow when the item asks for it. */
+const Label = ({ item }: { item: NavItem }) =>
+  item.highlight ? <span className="lp-nav-glow">{item.label}</span> : <>{item.label}</>
 
 export type NavBarProps = {
   items: NavItem[]
@@ -584,7 +593,7 @@ function MenuLink({ item, active, onClick }: { item: NavItem; active?: boolean; 
         transition: 'color var(--dur-quick) var(--ease-breath)',
       }}
     >
-      {item.label}
+      <Label item={item} />
     </Link>
   )
 }
@@ -608,7 +617,7 @@ function NavLink({ item, active }: { item: NavItem; active?: boolean }) {
         transition: 'opacity var(--dur-quick) var(--ease-breath)',
       }}
     >
-      {item.label}
+      <Label item={item} />
       <span
         style={{
           position: 'absolute',

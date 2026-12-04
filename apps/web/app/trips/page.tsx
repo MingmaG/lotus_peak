@@ -46,7 +46,24 @@ export async function generateMetadata(): Promise<Metadata> {
  * says. See the note in `src/sections/trips/TripFilter.tsx`.
  */
 export default async function TripsPage() {
-  const trips = await getContent().trips.list()
+  const [trips, departures] = await Promise.all([
+    getContent().trips.list(),
+    getContent().departures.upcoming(),
+  ])
+
+  /* Which journeys have set dates: the same list the Upcoming trips page and
+     the pop-up read, so the three agree. */
+  const dated = new Map<string, string[]>()
+  for (const departure of departures) {
+    if (!departure.registrationOpen) continue
+    dated.set(departure.trip.slug, [...(dated.get(departure.trip.slug) ?? []), departure.startDate])
+  }
+  const noteFor = (slug: string): string | undefined => {
+    const starts = dated.get(slug)?.sort()
+    if (!starts?.length) return undefined
+    const next = fmt.date(starts[0]!)
+    return starts.length === 1 ? `Set departure · ${next}` : `${starts.length} set departures · next ${next}`
+  }
   const present = [...new Set(trips.map((t) => t.type))]
 
   return (
@@ -154,6 +171,7 @@ export default async function TripsPage() {
                 difficulty={t.difficulty}
                 price={fmt.price(t)}
                 excerpt={t.excerpt}
+                note={noteFor(t.slug)}
                 priority={i < 2}
               />
             </div>

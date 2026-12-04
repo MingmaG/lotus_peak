@@ -66,3 +66,12 @@ export function languageList(languages: string[]): string {
   if (languages.length < 2) return languages[0] ?? ''
   return `${languages.slice(0, -1).join(', ')} and ${languages[languages.length - 1]}`
 }
+
+/**
+ * Where a Register button goes: the journey's own page, its enquiry form, with
+ * this date chosen. The page is prerendered, so the date travels in the query
+ * and the form reads it in the browser.
+ */
+export function registerHref(tripSlug: string, departureId: string): string {
+  return `/trips/${tripSlug}?departure=${encodeURIComponent(departureId)}#enquiry`
+}
