@@ -217,7 +217,7 @@ export async function getSite(): Promise<ApiSite> {
         include: { image: { include: MEDIA_INCLUDE } },
       }),
       db.setting.findMany({ where: { group: 'integrations' } }),
-      upcomingDepartures(),
+      upcomingDepartures({ popup: true }),
     ]);
 
   if (!company) {
@@ -504,17 +504,26 @@ function serialiseDeparture(row: DepartureRow): ApiTrip['departures'][number] {
   };
 }
 
-/** The pop-up's departures: chosen for it, published, not cancelled, not yet left. */
-async function upcomingDepartures(): Promise<ApiUpcomingDeparture[]> {
+/**
+ * Departures with their journeys, soonest first: published, not cancelled,
+ * not yet left, on a published journey.
+ *
+ * `popup` narrows it to the ones the office chose for the pop-up, six at
+ * most. Without it this is every one of them — the Departures page, which is
+ * where the menu sends somebody looking for a date.
+ */
+export async function upcomingDepartures(options: { popup?: boolean } = {}): Promise<ApiUpcomingDeparture[]> {
   const rows = await db.departure.findMany({
     where: {
       ...futureDepartures(),
-      showInPopup: true,
+      ...(options.popup ? { showInPopup: true } : {}),
       status: { not: 'CANCELLED' },
       trip: PUBLISHED,
     },
     orderBy: { startDate: 'asc' },
-    take: 6,
+    /* A page of dates is still a page: a hundred is more than this office
+       will ever publish at once, and a cap the query cannot exceed. */
+    take: options.popup ? 6 : 100,
     include: { ...DEPARTURE_INCLUDE, trip: { include: { hero: { include: MEDIA_INCLUDE } } } },
   });
 

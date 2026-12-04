@@ -108,11 +108,12 @@ export async function seedNavigation(): Promise<void> {
   await db.menuItem.createMany({
     data: [
       { menuId: header.id, label: 'Our trips', href: '/trips', sortOrder: 1 },
-      { menuId: header.id, label: 'Where we go', href: '/destinations', sortOrder: 2 },
-      { menuId: header.id, label: 'Culture', href: '/culture', sortOrder: 3 },
-      { menuId: header.id, label: 'Journal', href: '/journal', sortOrder: 4 },
-      { menuId: header.id, label: 'About', href: '/about', sortOrder: 5 },
-      { menuId: header.id, label: 'Contact', href: '/contact', sortOrder: 6 },
+      { menuId: header.id, label: 'Upcoming trips', href: '/upcoming-trips', sortOrder: 2 },
+      { menuId: header.id, label: 'Where we go', href: '/destinations', sortOrder: 3 },
+      { menuId: header.id, label: 'Culture', href: '/culture', sortOrder: 4 },
+      { menuId: header.id, label: 'Journal', href: '/journal', sortOrder: 5 },
+      { menuId: header.id, label: 'About', href: '/about', sortOrder: 6 },
+      { menuId: header.id, label: 'Contact', href: '/contact', sortOrder: 7 },
       /**
        * The one filled button in the header.
        *
@@ -121,7 +122,7 @@ export async function seedNavigation(): Promise<void> {
        * enforces at most one, because the design allows a single saffron
        * button and two would be a design breach expressed as data.
        */
-      { menuId: header.id, label: 'Explore trips', href: '/trips', isCta: true, sortOrder: 7 },
+      { menuId: header.id, label: 'Explore trips', href: '/trips', isCta: true, sortOrder: 8 },
     ],
   });
 
@@ -131,6 +132,7 @@ export async function seedNavigation(): Promise<void> {
       'FOOTER_ONE',
       [
         ['Our trips', '/trips'],
+        ['Upcoming trips', '/upcoming-trips'],
         ['Paro Tshechu', '/trips/tshechu'],
         ['Sacred valleys', '/trips/valleys'],
         ['Jomolhari trek', '/trips/jomolhari'],
