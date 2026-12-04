@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState } from 'react'
 import { Button, Disclosure, Eyebrow } from '@/design-system'
 import type { BannerImage, Departure, DepartureGuide } from '@/content/types'
@@ -155,7 +156,16 @@ function Guide({ guide }: { guide: DepartureGuide }) {
           </span>
         )}
         <div style={{ minWidth: 0 }}>
-          <p className="lp-departure-guide-name">Guided by {guide.name}</p>
+          <p className="lp-departure-guide-name">
+            Guided by{' '}
+            {guide.href ? (
+              <Link href={guide.href} className="lp-team-name">
+                {guide.name}
+              </Link>
+            ) : (
+              guide.name
+            )}
+          </p>
           {(guide.role || languages) && (
             <p className="lp-departure-guide-meta">
               {[guide.role, languages].filter(Boolean).join(' · ')}

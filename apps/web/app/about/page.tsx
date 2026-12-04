@@ -11,6 +11,7 @@ import { IMG, altFor } from '@/lib/assets'
 import { Reveal } from '@/motion'
 import { KeraRule, Section } from '@/sections/shared/Section'
 import { InquiryButton } from '@/sections/shared/InquiryButton'
+import { Team } from '@/sections/about/Team'
 
 /**
  * This page keeps its own layout and takes only its words from the row.
@@ -38,12 +39,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const content = getContent()
-  const [settings, reflections, page] = await Promise.all([
+  const [settings, reflections, page, people] = await Promise.all([
     content.settings.get(),
     content.reflections.list({ featured: false, limit: 1 }),
     content.pages.byPath('/about'),
+    content.people.list(),
   ])
   const reflection = reflections[0]
+
+  /* The team is here only when somebody is on it, and the sections after it
+     are numbered to match rather than skipping a number. */
+  const hasTeam = people.some((person) => person.onAbout && person.href)
+  const num = (n: number) => String(hasTeam ? n + 1 : n).padStart(2, '0')
 
   /* The words, from the row. The layout below is unchanged. */
   const COMMITMENTS: [string, string][] = pointsFrom(page).map((point) => [
@@ -179,6 +186,18 @@ export default async function AboutPage() {
         </div>
       </Section>
 
+      {hasTeam && (
+        <Section
+          id="team"
+          num="02"
+          eyebrow="Our team"
+          title="The people you travel with"
+          lead="The founder, the guides who lead each journey, and the office that arranges it."
+        >
+          <Team people={people} />
+        </Section>
+      )}
+
       <KeraRule />
 
       <Section
@@ -186,7 +205,7 @@ export default async function AboutPage() {
         motif="thangka"
         motifSide="right"
         motifSize="40%"
-        num="02"
+        num={num(2)}
         eyebrow="What we give back"
         title={`${settings.pledge.percent === 30 ? 'Thirty' : settings.pledge.percent} percent of our income supports ${settings.pledge.beneficiary}`}
         lead="A monastery in the hills, and the monks who keep it. It is the reason the company exists."
@@ -202,7 +221,7 @@ export default async function AboutPage() {
       </Section>
 
       {reflection && (
-        <Section num="03" eyebrow="Reflections">
+        <Section num={num(3)} eyebrow="Reflections">
           <Reveal delay={200}>
             <div style={{ marginTop: 'var(--space-8)', maxWidth: 'var(--measure)' }}>
               <Reflection quote={reflection.quote} name={reflection.name} detail={reflection.detail} />
