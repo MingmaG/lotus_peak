@@ -21,6 +21,7 @@ import { interceptGlideLinks } from '@/lib/glide'
 import { sendEnquiry } from '@/lib/send-enquiry'
 import type { Destination, SiteSettings, Trip } from '@/content/types'
 import { AnnouncementBar } from './AnnouncementBar'
+import { BackToTop } from './BackToTop'
 import { BannerPopup, PageEndBanners } from './Banners'
 import { Captcha } from './Captcha'
 import { UpcomingDeparturesPopup } from './UpcomingDepartures'
@@ -228,6 +229,8 @@ export function SiteChrome({
         onDone={setDeparturesDone}
         onLeave={onLeave}
       />
+
+      <BackToTop />
 
       {settings.whatsapp && <WhatsAppFloat whatsapp={settings.whatsapp} pathname={pathname} trips={trips} />}
 
