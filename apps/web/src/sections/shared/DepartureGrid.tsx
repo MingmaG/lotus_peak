@@ -13,7 +13,7 @@ export type DepartureGridItem = {
 }
 
 /**
- * Departures as a grid of cards — a journey page's dates, and the Departures
+ * Departures as a grid of cards — a journey page's dates, and the Upcoming trips
  * page's dates across every journey.
  *
  * A client component for the reason the pop-up is one: the page was built at

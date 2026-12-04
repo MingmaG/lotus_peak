@@ -1217,6 +1217,41 @@
 }
 
 /* ---------------------------------------------------------------------------
+   A journey's next date, under its price in "At a glance"
+   (sections/trip/NextDeparture.tsx). The saffron rule is the page's accent,
+   used as the highlights list uses it; the link is text, because the dates
+   section below holds the filled button.
+   --------------------------------------------------------------------------- */
+.lp-next-departure {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-5) calc(var(--space-5) - 3px);
+  background: var(--paper);
+  border: var(--hairline);
+  border-left: 3px solid var(--saffron);
+  border-radius: var(--radius-sm);
+}
+.lp-next-departure-date {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  line-height: var(--leading-heading);
+  color: var(--ink);
+}
+.lp-next-departure-meta { margin: 0; font-size: var(--text-small); color: var(--text-muted) }
+.lp-next-departure-link {
+  justify-self: start;
+  margin-top: var(--space-1);
+  font-size: var(--text-small);
+  color: var(--maroon);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lp-next-departure-link:hover { text-decoration-thickness: 2px }
+.lp-next-departure-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px }
+
+/* ---------------------------------------------------------------------------
    Departures — one card, drawn in the coming-departures pop-up and in a
    journey page's list of dates (sections/shared/DepartureCard.tsx).
 

@@ -158,14 +158,14 @@ function Dialog({
         </button>
 
         <header className="lp-upcoming-head">
-          <Eyebrow>Coming departures</Eyebrow>
+          <Eyebrow>Upcoming trips</Eyebrow>
           <h2 id={headingId} className="lp-upcoming-heading">
             {departures.length === 1 ? 'A date to travel with us' : 'Dates to travel with us'}
           </h2>
         </header>
 
         {/* A list, so a screen reader says how many there are before the first. */}
-        <ul className="lp-upcoming-list" aria-label="Departures">
+        <ul className="lp-upcoming-list" aria-label="Upcoming trips">
           {departures.map((d, i) => (
             <li key={d.id}>
               <DepartureCard
@@ -181,8 +181,8 @@ function Dialog({
         </ul>
 
         <footer className="lp-upcoming-foot">
-          <Button href="/trips" variant="ghost" size="sm">
-            All journeys →
+          <Button href="/upcoming-trips" variant="ghost" size="sm">
+            All upcoming trips →
           </Button>
         </footer>
       </div>

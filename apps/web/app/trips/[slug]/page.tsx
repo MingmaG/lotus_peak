@@ -12,6 +12,7 @@ import { Reveal } from '@/motion'
 import { BandLink } from '@/sections/shared/BandCta'
 import { EnquiryForm } from '@/sections/shared/EnquiryForm'
 import { Centered, Fact, KeraRule, Section } from '@/sections/shared/Section'
+import { NextDeparture } from '@/sections/trip/NextDeparture'
 import { SectionNav } from '@/sections/trip/SectionNav'
 import { TripDepartures } from '@/sections/trip/TripDepartures'
 import { TripFaq, TripItinerary } from '@/sections/trip/TripItinerary'
@@ -237,6 +238,10 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
               </div>
             </div>
 
+            {trip.departures.length > 0 && (
+              <NextDeparture departures={trip.departures} renderedAt={Date.now()} />
+            )}
+
             {/**
              * The price by party size.
              *
@@ -353,7 +358,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
       {trip.departures.length > 0 && (
         <Section
           id="departures"
-          eyebrow="Departures"
+          eyebrow="Upcoming dates"
           title="Travel on a set date"
           lead="Small groups, on dates already set. If none of these suits, tell us when you would like to come and we will build the journey around it."
         >

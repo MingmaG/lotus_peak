@@ -112,7 +112,7 @@ export interface ContentRepository {
     /**
      * Every departure still to come, soonest first, with its journey and its
      * guide: published, not cancelled, not yet left when it was read. The
-     * Departures page; the pop-up's few travel on the site settings.
+     * Upcoming trips page; the pop-up's few travel on the site settings.
      */
     upcoming(): Promise<UpcomingDeparture[]>
   }

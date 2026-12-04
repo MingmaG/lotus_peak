@@ -15,9 +15,9 @@ import { graphForIndex } from '@/seo/graph'
  * arrangement as every other index on the site.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/departures')
+  const page = await getContent().pages.byPath('/upcoming-trips')
   const shipped: Metadata = {
-    title: 'Departures',
+    title: 'Upcoming trips',
     description:
       'Small-group journeys through Bhutan on dates already set, each with the guide who leads it. Register for a place, or tell us when you would like to come.',
     openGraph: { images: ogImage(IMG.hike) },
@@ -41,14 +41,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * visitor's clock, and publishing a departure reaches this page through the
  * `trips` tag within a second.
  */
-export default async function DeparturesPage() {
+export default async function UpcomingTripsPage() {
   const [page, settings, departures] = await Promise.all([
-    getContent().pages.byPath('/departures'),
+    getContent().pages.byPath('/upcoming-trips'),
     getContent().settings.get(),
     getContent().departures.upcoming(),
   ])
 
-  const title = page?.title ?? 'Travel on a set date'
+  const title = page?.title ?? 'Upcoming trips'
   const lead =
     page?.lead ??
     'Small groups, on dates already set, each with the guide who leads it. If none of these suits, tell us when you would like to come and we will build the journey around it.'
@@ -68,17 +68,17 @@ export default async function DeparturesPage() {
     >
       <JsonLd
         graph={await graphForIndex({
-          path: '/departures',
+          path: '/upcoming-trips',
           title: page?.seo.title ?? title,
           description: page?.seo.description ?? lead ?? settings.defaultSeo.description,
-          crumbs: [{ name: 'Departures', path: '/departures' }],
+          crumbs: [{ name: 'Upcoming trips', path: '/upcoming-trips' }],
           items: journeys.map((trip) => ({ path: `/trips/${trip.slug}`, name: trip.title })),
           extra: page?.seo.schemaJson,
         })}
       />
 
       <Reveal>
-        <Eyebrow>{page?.eyebrow ?? 'Departures'}</Eyebrow>
+        <Eyebrow>{page?.eyebrow ?? 'Set dates'}</Eyebrow>
         <h1 style={{ fontSize: 'var(--text-h1)', marginTop: 20, maxWidth: '20ch' }}>{title}</h1>
       </Reveal>
 
@@ -100,7 +100,7 @@ export default async function DeparturesPage() {
         items={departures.map((d) => ({ departure: d, trip: d.trip, image: d.image ?? d.trip.image }))}
         renderedAt={Date.now()}
         showTrip
-        label="Departures"
+        label="Upcoming trips"
         empty={
           /* Most of these journeys are sold as "we will find a date together",
              so no dates is an ordinary state, not an error, and the page says

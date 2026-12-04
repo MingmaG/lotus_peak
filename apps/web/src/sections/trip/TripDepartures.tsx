@@ -24,7 +24,7 @@ export function TripDepartures({
       items={departures.map((departure) => ({ departure, trip, image: departure.image }))}
       renderedAt={renderedAt}
       showTrip={false}
-      label={`Departures of ${trip.title}`}
+      label={`Upcoming dates of ${trip.title}`}
     />
   )
 }
