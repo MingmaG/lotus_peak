@@ -457,6 +457,8 @@ export type DepartureStatus = 'open' | 'guaranteed' | 'few-places' | 'closed' | 
  * photograph travels on the record, alt and size included, as a banner's does.
  */
 export type DepartureGuide = {
+  /** Their page, when they have one. A guide kept off the About page has none. */
+  href: string | null
   name: string
   role: string
   /** Sanitised HTML — already through `renderStoredRichText`. */
@@ -702,12 +704,47 @@ export type SitePage = {
   }
 }
 
+export type PersonGroup = 'FOUNDER' | 'LEADERSHIP' | 'GUIDE' | 'TEAM'
+
+/**
+ * Somebody as a card prints them. `href` is null for a person kept off the
+ * About page, who has no page of their own to link to.
+ */
 export type Person = {
   id: string
+  slug: string
+  href: string | null
   name: string
   role: string
+  group: PersonGroup
+  summary: string | null
   bio: string
   photo: string | null
   photoAlt: ImageAlt
+  /** The portrait with its size and focal point, for a crop that keeps the face. */
+  portrait: BannerImage | null
+  hometown: string | null
+  since: number | null
   languages: string[]
+  specialities: string[]
+  onAbout: boolean
+}
+
+export type CredentialKind = 'LICENCE' | 'CERTIFICATE' | 'AWARD'
+
+export type Credential = {
+  id: string
+  kind: CredentialKind
+  title: string
+  issuer: string | null
+  year: number | null
+  note: string | null
+  image: TripPhoto | null
+}
+
+/** A person's own page, `/about/team/<slug>`. */
+export type PersonProfile = Person & {
+  gallery: TripPhoto[]
+  credentials: Credential[]
+  seo: { title: string; description: string | null }
 }

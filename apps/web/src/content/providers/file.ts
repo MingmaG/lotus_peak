@@ -726,6 +726,9 @@ export function createFileProvider(): ContentRepository {
       async list() {
         return []
       },
+      async bySlug() {
+        return null
+      },
     },
 
     settings: {

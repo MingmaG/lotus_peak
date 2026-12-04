@@ -121,14 +121,15 @@ export const TAGS_FOR: Record<string, RevalidateTag[]> = {
   post: ['journal', 'destinations', 'culture', 'discovery'],
   page: ['pages', 'discovery'],
   /* A person is also a departure's guide, named on the journey page and in
-     the pop-up. */
-  person: ['pages', 'trips', 'site'],
+     the pop-up; `people` is their own page, and `discovery` lists it in the
+     sitemap. */
+  person: ['people', 'pages', 'trips', 'site', 'discovery'],
   menu: ['navigation', 'site'],
   company: ['site', 'discovery'],
   /* Announcements and banners ride on the site payload the layout reads. */
   notice: ['site'],
   redirect: ['redirects'],
-  media: ['trips', 'destinations', 'activities', 'seasons', 'culture', 'gallery', 'journal', 'pages', 'site'],
+  media: ['people', 'trips', 'destinations', 'activities', 'seasons', 'culture', 'gallery', 'journal', 'pages', 'site'],
   email: ['emails'],
 };
 

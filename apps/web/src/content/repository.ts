@@ -12,6 +12,7 @@ import type {
   PostPage,
   Reflection,
   Person,
+  PersonProfile,
   Season,
   SitePage,
   SiteSettings,
@@ -153,7 +154,15 @@ export interface ContentRepository {
     list(): Promise<Pick<SitePage, 'path' | 'title' | 'lead'>[]>
   }
 
-  people: { list(): Promise<Person[]> }
+  /**
+   * The team. `list` is everyone published, in the About page's order — the
+   * founder first — and `bySlug` is one person's page, null for somebody
+   * unpublished or kept off the About page.
+   */
+  people: {
+    list(): Promise<Person[]>
+    bySlug(slug: string): Promise<PersonProfile | null>
+  }
 
   settings: { get(): Promise<SiteSettings> }
 

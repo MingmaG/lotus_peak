@@ -569,33 +569,35 @@ model Media {
   renditions MediaRendition[]
 
   // --- Back-relations. Prisma requires one per named relation. -------------
-  userAvatars       User[]            @relation("UserAvatar")
-  tripHeroes        Trip[]            @relation("TripHero")
-  tripRouteMaps     Trip[]            @relation("TripRouteMap")
-  tripOverviewImages Trip[]           @relation("TripOverviewImage")
-  tripOverviewInsets Trip[]           @relation("TripOverviewInset")
-  tripTrailImages   Trip[]            @relation("TripTrailImage")
-  tripOgImages      Trip[]            @relation("TripOgImage")
-  tripGalleryItems  TripGalleryItem[]
-  itineraryImages   ItineraryImage[]
-  destinationImages Destination[]     @relation("DestinationImage")
-  destinationOg     Destination[]     @relation("DestinationOgImage")
-  activityImages    Activity[]        @relation("ActivityImage")
-  activityOg        Activity[]        @relation("ActivityOgImage")
-  seasonImages      Season[]
-  cultureImages     CultureArticle[]  @relation("CultureImage")
-  cultureOg         CultureArticle[]  @relation("CultureOgImage")
-  galleryImages     GalleryImage[]
-  postHeroes        Post[]            @relation("PostHero")
-  postOgImages      Post[]            @relation("PostOgImage")
-  pageHeroes        Page[]            @relation("PageHero")
-  pageOgImages      Page[]            @relation("PageOgImage")
-  personPhotos      Person[]
-  companyLogos      CompanyProfile[]  @relation("CompanyLogo")
-  companyMarks      CompanyProfile[]  @relation("CompanyMark")
-  siteOgImages      CompanyProfile[]  @relation("CompanyOgImage")
-  bannerImages      Banner[]          @relation("BannerImage")
-  departureImages   Departure[]       @relation("DepartureImage")
+  userAvatars        User[]              @relation("UserAvatar")
+  tripHeroes         Trip[]              @relation("TripHero")
+  tripRouteMaps      Trip[]              @relation("TripRouteMap")
+  tripOverviewImages Trip[]              @relation("TripOverviewImage")
+  tripOverviewInsets Trip[]              @relation("TripOverviewInset")
+  tripTrailImages    Trip[]              @relation("TripTrailImage")
+  tripOgImages       Trip[]              @relation("TripOgImage")
+  tripGalleryItems   TripGalleryItem[]
+  itineraryImages    ItineraryImage[]
+  destinationImages  Destination[]       @relation("DestinationImage")
+  destinationOg      Destination[]       @relation("DestinationOgImage")
+  activityImages     Activity[]          @relation("ActivityImage")
+  activityOg         Activity[]          @relation("ActivityOgImage")
+  seasonImages       Season[]
+  cultureImages      CultureArticle[]    @relation("CultureImage")
+  cultureOg          CultureArticle[]    @relation("CultureOgImage")
+  galleryImages      GalleryImage[]
+  postHeroes         Post[]              @relation("PostHero")
+  postOgImages       Post[]              @relation("PostOgImage")
+  pageHeroes         Page[]              @relation("PageHero")
+  pageOgImages       Page[]              @relation("PageOgImage")
+  personPhotos       Person[]
+  personGallery      PersonGalleryItem[]
+  personCredentials  PersonCredential[]  @relation("PersonCredentialImage")
+  companyLogos       CompanyProfile[]    @relation("CompanyLogo")
+  companyMarks       CompanyProfile[]    @relation("CompanyMark")
+  siteOgImages       CompanyProfile[]    @relation("CompanyOgImage")
+  bannerImages       Banner[]            @relation("BannerImage")
+  departureImages    Departure[]         @relation("DepartureImage")
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1403,20 +1405,58 @@ model Reflection {
 }
 
 /// A guide, or whoever the About page shows.
+/// Where somebody sits on the About page. The order of the enum is the order
+/// of the page: the founder first, then whoever runs the company with them,
+/// then the guides, then the office. A closed list and not a free-text field,
+/// because "Guides" and "guides" and "Our guides" would be three headings.
+enum PersonGroup {
+  FOUNDER
+  LEADERSHIP
+  GUIDE
+  TEAM
+}
+
+/// What a credential is. Each kind is its own heading on a person's page, and
+/// a kind with nothing in it prints no heading at all.
+enum CredentialKind {
+  LICENCE
+  CERTIFICATE
+  AWARD
+}
+
 model Person {
-  id   String @id @default(cuid())
-  name String
-  role String
-  bio  String
+  id          String      @id @default(cuid())
+  /// `/about/team/<slug>`. Old slugs are kept, and a 301 written, when it changes.
+  slug        String      @unique
+  slugHistory String[]    @default([])
+  name        String
+  role        String
+  group       PersonGroup @default(GUIDE)
+  /// One sentence for the card on the About page. The bio is the page's.
+  summary     String?
+  bio         String
 
   photoId String?
   photo   Media?  @relation(fields: [photoId], references: [id], onDelete: SetNull)
 
-  languages String[] @default([])
+  /// "Paro", "Bumthang". Where they are from, or where they are based.
+  hometown     String?
+  /// The year they started guiding, or joined. "Guiding since 2009".
+  since        Int?
+  languages    String[] @default([])
+  /// "Meditation retreats", "High-altitude treks". What to ask them for.
+  specialities String[] @default([])
   /// `[{ platform, label, handle, url }]`. A Json column rather than rows:
   /// a guide has one or two, they are never queried across people, and a
   /// table would be a join to render eight avatars.
-  socials   Json?
+  socials      Json?
+
+  /// Off keeps somebody on departures and pages that name them, but out of the
+  /// About page's team and without a page of their own.
+  showOnAbout Boolean @default(true)
+
+  gallery     PersonGalleryItem[]
+  credentials PersonCredential[]
 
   sortOrder   Int           @default(0)
   status      ContentStatus @default(PUBLISHED)
@@ -1431,7 +1471,44 @@ model Person {
   deletedAt DateTime?
 
   @@index([status, sortOrder])
+  @@index([group, sortOrder])
   @@map("people")
+}
+
+/// A photograph on a person's page — out on a trail, at a festival, with a group.
+model PersonGalleryItem {
+  id        String @id @default(cuid())
+  personId  String
+  person    Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  sortOrder Int    @default(0)
+
+  @@unique([personId, mediaId])
+  @@index([personId, sortOrder])
+  @@map("person_gallery_items")
+}
+
+/// A licence, certificate or award. Rows, not Json, because each can carry a
+/// scan of the document and a stored shape references media by id.
+model PersonCredential {
+  id        String         @id @default(cuid())
+  personId  String
+  person    Person         @relation(fields: [personId], references: [id], onDelete: Cascade)
+  kind      CredentialKind
+  /// "Licensed tour guide", "Wilderness First Responder".
+  title     String
+  /// "Tourism Council of Bhutan".
+  issuer    String?
+  year      Int?
+  /// A line of detail: a licence number, what the award was for.
+  note      String?
+  imageId   String?
+  image     Media?         @relation("PersonCredentialImage", fields: [imageId], references: [id], onDelete: SetNull)
+  sortOrder Int            @default(0)
+
+  @@index([personId, sortOrder])
+  @@map("person_credentials")
 }
 
 // =============================================================================
@@ -1767,7 +1844,7 @@ model CompanyProfile {
   mark   Media?  @relation("CompanyMark", fields: [markId], references: [id], onDelete: SetNull)
 
   // --- Site chrome the whole site reads ---
-  strapline       String @default("")
+  strapline          String  @default("")
   /// What plays behind the strapline on the home page: `image` or `youtube`.
   ///
   /// A string rather than an enum, for the reason `twitterCard` is one: the
@@ -1775,21 +1852,21 @@ model CompanyProfile {
   /// third route only a developer can fill (an MP4 under its own
   /// `public/assets`), and adding the next one should be a value rather than a
   /// migration on a table with one row in it.
-  heroMedia       String @default("image")
+  heroMedia          String  @default("image")
   /// The hero's film on YouTube, as the office copied it — a watch link, a
   /// `youtu.be` link or an embed address; `@lotuspeak/video` is what reads it.
   /// Kept when `heroMedia` is `image`, so a film can be put back without being
   /// retyped.
-  heroYoutubeUrl  String?
+  heroYoutubeUrl     String?
   /// The short introduction under the name in the footer. It used to be the
   /// line along the foot, beside the copyright — which the credit now holds.
-  footerNote      String @default("")
-  footerCopyright String @default("© {year} {name}")
+  footerNote         String  @default("")
+  footerCopyright    String  @default("© {year} {name}")
   /// The credit on the right of the copyright row: "{label} {name}", with the
   /// name linked to `footerCreditUrl`. No name, no credit.
-  footerCreditLabel String @default("Website by")
-  footerCreditName  String @default("")
-  footerCreditUrl   String @default("")
+  footerCreditLabel  String  @default("Website by")
+  footerCreditName   String  @default("")
+  footerCreditUrl    String  @default("")
   /// Which parts of the footer draw. Columns rather than a `Setting` row for the
   /// reason given on `Setting`: a typo in a key is a silently empty footer.
   footerShowLinks    Boolean @default(true)
@@ -1808,7 +1885,7 @@ model CompanyProfile {
   journeyRelatedTitle String @default("Other journeys")
   journeyRelatedMore  String @default("View more trips")
 
-  replyPromise    String @default("")
+  replyPromise String @default("")
 
   pledgePercent     Int?
   pledgeBeneficiary String?
@@ -1950,13 +2027,13 @@ model Announcement {
   name String @default("")
 
   /// A short word before the message — "Offer", "Advisory". Optional.
-  label     String?
-  message   String
-  href      String?
-  linkLabel String?
-  tone      NoticeTone @default(GENERAL)
+  label       String?
+  message     String
+  href        String?
+  linkLabel   String?
+  tone        NoticeTone @default(GENERAL)
   /// Whether a visitor may close it. Off for something they must not miss.
-  dismissible Boolean @default(true)
+  dismissible Boolean    @default(true)
 
   /// Paths it appears on — `/trips/*` matches every journey. Empty is every page.
   showOn String[] @default([])
@@ -2772,11 +2849,17 @@ model EmailEvent {
   @@map("email_events")
 }
 
-/* -------------------------------------------------------------------------- */
-/*  AI clients over MCP                                                        */
-/* -------------------------------------------------------------------------- */
+/**
+ * --------------------------------------------------------------------------
+ */
+/**
+ * AI clients over MCP
+ */
+/**
+ * --------------------------------------------------------------------------
+ */
 
-/*
+/**
  * The panel speaks the Model Context Protocol at /api/mcp, so somebody in the
  * office can point Claude or ChatGPT at it and work by conversation. These
  * tables are what that needs and nothing more: who connected, what they were
@@ -2964,8 +3047,8 @@ model McpApproval {
   ipAddress String?
   userAgent String?
   expiresAt DateTime
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([requestedById])
