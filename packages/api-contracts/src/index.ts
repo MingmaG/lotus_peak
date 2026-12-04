@@ -365,6 +365,8 @@ export interface ApiSite {
    * every page, exactly as the banners are.
    */
   upcomingDepartures: ApiUpcomingDeparture[];
+  /** The departures pop-up's timing, from the panel's Departures screen. */
+  departuresPopup: ApiPopupTiming;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -393,6 +395,19 @@ export interface ApiNoticeSchedule {
 
 export type ApiNoticeTone = 'general' | 'offer' | 'advisory' | 'festival';
 
+/**
+ * How often a visitor sees a notice again: a pop-up after it has opened, an
+ * announcement after it has been closed. An edit always shows it once more.
+ */
+export type ApiNoticeFrequency = 'once' | 'session' | 'daily' | 'always';
+
+/** When a pop-up opens and how often it comes back. */
+export interface ApiPopupTiming {
+  frequency: ApiNoticeFrequency;
+  /** Seconds after the page began to load. 0 is as soon as it can. */
+  delaySeconds: number;
+}
+
 export interface ApiAnnouncement extends ApiNoticeSchedule {
   id: string;
   /**
@@ -408,6 +423,8 @@ export interface ApiAnnouncement extends ApiNoticeSchedule {
   href: string | null;
   linkLabel: string | null;
   dismissible: boolean;
+  /** Once closed, when it comes back. */
+  frequency: ApiNoticeFrequency;
 }
 
 export type ApiBannerPlacement = 'page-end' | 'popup';
@@ -430,6 +447,8 @@ export interface ApiBanner extends ApiNoticeSchedule {
   linkLabel: string | null;
   secondaryHref: string | null;
   secondaryLabel: string | null;
+  /** A pop-up's timing. Sent for both placements; the page end ignores it. */
+  popup: ApiPopupTiming;
 }
 
 /* -------------------------------------------------------------------------- */

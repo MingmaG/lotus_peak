@@ -1,5 +1,6 @@
 'use client';
 
+import { FrequencyField, type Frequency } from './popup-timing';
 import { CatalogueScreen } from '@/components/content/catalogue';
 import { Field } from '@/components/shared/editor-shell';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,7 @@ interface Row {
   linkLabel: string | null;
   tone: Tone;
   dismissible: boolean;
+  frequency: Frequency;
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -43,6 +45,7 @@ interface Form extends ScheduleForm {
   linkLabel: string;
   tone: Tone;
   dismissible: boolean;
+  frequency: Frequency;
   isNew: boolean;
 }
 
@@ -107,6 +110,7 @@ export function AnnouncementsScreen({
         linkLabel: '',
         tone: 'GENERAL',
         dismissible: true,
+        frequency: 'ONCE',
         ...BLANK_SCHEDULE,
         isNew: true,
       })}
@@ -118,6 +122,7 @@ export function AnnouncementsScreen({
         linkLabel: row.linkLabel ?? '',
         tone: row.tone,
         dismissible: row.dismissible,
+        frequency: row.frequency,
         ...scheduleToForm(row),
         isNew: false,
       })}
@@ -129,6 +134,7 @@ export function AnnouncementsScreen({
         linkLabel: form.linkLabel || null,
         tone: form.tone,
         dismissible: form.dismissible,
+        frequency: form.frequency,
         ...scheduleToBody(form),
       })}
       renderForm={(form, set) => (
@@ -224,6 +230,14 @@ export function AnnouncementsScreen({
               </span>
               <Switch checked={form.dismissible} onCheckedChange={(dismissible) => set({ dismissible })} />
             </label>
+
+            {form.dismissible && (
+              <FrequencyField
+                label="Once closed, it comes back"
+                value={form.frequency}
+                onChange={(frequency) => set({ frequency })}
+              />
+            )}
 
             <div className="border-t pt-6">
               <h3 className="mb-4 text-sm font-semibold">When and where</h3>

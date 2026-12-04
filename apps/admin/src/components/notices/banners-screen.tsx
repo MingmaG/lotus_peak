@@ -1,5 +1,6 @@
 'use client';
 
+import { PopupTimingFields, type Frequency } from './popup-timing';
 import { CatalogueScreen } from '@/components/content/catalogue';
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import { MediaPicker, type PickedMedia } from '@/components/media/media-picker';
@@ -32,6 +33,8 @@ interface Row {
   linkLabel: string | null;
   secondaryHref: string | null;
   secondaryLabel: string | null;
+  frequency: Frequency;
+  delaySeconds: number;
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -53,6 +56,8 @@ interface Form extends ScheduleForm {
   linkLabel: string;
   secondaryHref: string;
   secondaryLabel: string;
+  frequency: Frequency;
+  delaySeconds: number;
   isNew: boolean;
 }
 
@@ -146,6 +151,8 @@ export function BannersScreen({
         linkLabel: '',
         secondaryHref: '',
         secondaryLabel: '',
+        frequency: 'ONCE',
+        delaySeconds: 2,
         ...BLANK_SCHEDULE,
         isNew: true,
       })}
@@ -162,6 +169,8 @@ export function BannersScreen({
         linkLabel: row.linkLabel ?? '',
         secondaryHref: row.secondaryHref ?? '',
         secondaryLabel: row.secondaryLabel ?? '',
+        frequency: row.frequency,
+        delaySeconds: row.delaySeconds,
         ...scheduleToForm(row),
         isNew: false,
       })}
@@ -178,6 +187,8 @@ export function BannersScreen({
         linkLabel: form.linkLabel || null,
         secondaryHref: form.secondaryHref || null,
         secondaryLabel: form.secondaryLabel || null,
+        frequency: form.frequency,
+        delaySeconds: form.delaySeconds,
         ...scheduleToBody(form),
       })}
       renderForm={(form, set) => (
@@ -210,6 +221,14 @@ export function BannersScreen({
                 ))}
               </div>
             </Field>
+
+            {form.placement === 'POPUP' && (
+              <PopupTimingFields
+                frequency={form.frequency}
+                delaySeconds={form.delaySeconds}
+                onChange={(next) => set(next)}
+              />
+            )}
 
             <MediaPicker
               label="Photograph"

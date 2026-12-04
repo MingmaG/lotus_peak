@@ -1,3 +1,4 @@
+import { DeparturesPopupCard } from '@/components/crm/departures-popup-card';
 import { DeparturesScreen } from '@/components/crm/departures-screen';
 import { PageHeader } from '@/components/shared/page-header';
 import { hasPermission, requirePermission } from '@/lib/auth/session';
@@ -15,7 +16,10 @@ export default async function DeparturesPage() {
         title="Departures"
         description="Dated departures with prices and places. A journey with none published shows no dates, which is how the site read before this screen existed."
       />
-      <DeparturesScreen canWrite={canWrite} />
+      <div className="space-y-6">
+        <DeparturesPopupCard canWrite={canWrite} />
+        <DeparturesScreen canWrite={canWrite} />
+      </div>
     </>
   );
 }
