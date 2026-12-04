@@ -5,6 +5,8 @@
  * reference on the server, and calling it there throws.
  */
 
+import type { PickedMedia } from '@/components/media/media-picker';
+
 export interface DepartureForm {
   id: string | null;
   tripId: string;
@@ -18,6 +20,11 @@ export interface DepartureForm {
   isFixed: boolean;
   wasPriceUsd: string;
   isPublished: boolean;
+  showInPopup: boolean;
+  image: PickedMedia | null;
+  summary: string;
+  /** A person's id, or '' for nobody yet. */
+  guideId: string;
 }
 
 /** Three months out, ten days long — a starting point, not a guess at the answer. */
@@ -39,5 +46,9 @@ export function blankDeparture(tripId: string): DepartureForm {
     isFixed: false,
     wasPriceUsd: '',
     isPublished: true,
+    showInPopup: false,
+    image: null,
+    summary: '',
+    guideId: '',
   };
 }

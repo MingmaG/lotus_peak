@@ -563,6 +563,14 @@ export function createFileProvider(): ContentRepository {
   return {
     name: 'file',
 
+    /* None, for the reason the fixture's journeys carry none: when a journey
+       runs is the office's to say. */
+    departures: {
+      async upcoming() {
+        return []
+      },
+    },
+
     trips: {
       async list({ type, featured, limit } = {}) {
         let out = [...TRIPS].sort(byOrder)

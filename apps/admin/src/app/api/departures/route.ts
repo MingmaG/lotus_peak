@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { route } from '@/lib/api/handler';
 import { revalidateFor } from '@/server/services/revalidate';
+import { departureCardFields } from '@/server/validators/departure';
 
 const schema = z
   .object({
@@ -27,6 +28,8 @@ const schema = z
     /** Struck through beside the price, for an early-booking rate. */
     wasPriceUsd: z.number().int().min(0).max(1_000_000).nullable().optional(),
     isPublished: z.boolean().default(true),
+    ...departureCardFields,
+    showInPopup: z.boolean().default(false),
   })
   .refine((value) => new Date(value.endDate) > new Date(value.startDate), {
     message: 'It has to end after it starts.',
@@ -58,7 +61,18 @@ export const GET = route({
           : { startDate: { gte: new Date() } },
         orderBy: { startDate: past ? 'desc' : 'asc' },
         take: 200,
-        include: { trip: { select: { id: true, title: true, slug: true } } },
+        include: {
+          trip: { select: { id: true, title: true, slug: true } },
+          guide: { select: { id: true, name: true } },
+          /* Registrations, for the list's count. Deleted enquiries and
+             bookings are not people the office is expecting. */
+          _count: {
+            select: {
+              enquiries: { where: { deletedAt: null } },
+              bookings: { where: { deletedAt: null } },
+            },
+          },
+        },
       }),
     };
   },
@@ -81,6 +95,10 @@ export const POST = route<z.infer<typeof schema>>({
         isFixed: body.isFixed,
         wasPriceUsd: body.wasPriceUsd ?? null,
         isPublished: body.isPublished,
+        showInPopup: body.showInPopup,
+        imageId: body.imageId ?? null,
+        summary: body.summary || null,
+        guideId: body.guideId ?? null,
       },
       include: { trip: { select: { slug: true, title: true } } },
     });

@@ -17,6 +17,7 @@ import type {
   SiteSettings,
   Trip,
   TripType,
+  UpcomingDeparture,
 } from './types'
 
 export interface SitemapEntry {
@@ -106,6 +107,14 @@ export interface ContentRepository {
     list(opts?: { type?: TripType; featured?: boolean; limit?: number }): Promise<Trip[]>
     bySlug(slug: string): Promise<Trip | null>
     slugs(): Promise<string[]>
+  }
+  departures: {
+    /**
+     * Every departure still to come, soonest first, with its journey and its
+     * guide: published, not cancelled, not yet left when it was read. The
+     * Upcoming trips page; the pop-up's few travel on the site settings.
+     */
+    upcoming(): Promise<UpcomingDeparture[]>
   }
   posts: {
     list(opts?: { limit?: number; exclude?: string; category?: JournalCategory }): Promise<Post[]>

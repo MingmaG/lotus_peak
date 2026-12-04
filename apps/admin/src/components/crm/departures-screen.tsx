@@ -24,7 +24,10 @@ interface Row {
   isFixed: boolean;
   wasPriceUsd: number | null;
   isPublished: boolean;
+  showInPopup: boolean;
   trip: { id: string; title: string; slug: string };
+  guide: { id: string; name: string } | null;
+  _count: { enquiries: number; bookings: number };
 }
 
 /**
@@ -39,6 +42,11 @@ interface Row {
  * left". The design forbids urgency, and a count that reads as pressure is the
  * same thing wearing a number.
  */
+function registrations(count: Row['_count']): string {
+  const total = count.enquiries + count.bookings;
+  return total === 0 ? 'no registrations' : `${total} registration${total === 1 ? '' : 's'}`;
+}
+
 export function DeparturesScreen({ canWrite }: { canWrite: boolean }) {
   const [past, setPast] = React.useState(false);
 
@@ -101,12 +109,22 @@ export function DeparturesScreen({ canWrite }: { canWrite: boolean }) {
                       ` · ${row.placesLeft ?? row.placesTotal} of ${row.placesTotal} places`}
                     {row.note && ` · ${row.note}`}
                   </p>
+                  <p className="text-xs text-muted-foreground">
+                    {/* Said when missing, on this screen only: the office
+                        needs to see which dates still want a guide, and the
+                        website says nothing at all. */}
+                    {row.guide ? `Guided by ${row.guide.name}` : 'No guide yet'}
+                    {` · ${registrations(row._count)}`}
+                  </p>
                 </div>
 
                 <span className="shrink-0 text-sm tabular-nums">{currency(row.priceUsd)}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {humanise(row.status)}
                 </span>
+                {row.isPublished && row.showInPopup && (
+                  <span className="shrink-0 text-xs text-muted-foreground">in the pop-up</span>
+                )}
                 {!row.isPublished && (
                   <span className="shrink-0 text-xs italic text-muted-foreground">hidden</span>
                 )}
