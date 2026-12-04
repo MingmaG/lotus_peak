@@ -1314,6 +1314,9 @@
 .lp-upcoming-panel[data-count="1"] .lp-upcoming-list { --cols: 1 }
 .lp-upcoming-panel[data-count="2"] .lp-upcoming-list { --cols: 2 }
 .lp-upcoming-foot { display: flex; justify-content: flex-end; margin-top: var(--space-4) }
+/* Smaller than a journey page's card title: three of these share a sheet,
+   and on a phone the Register button has to be within a thumb's reach. */
+.lp-upcoming-panel .lp-departure-title { font-size: var(--text-lead) }
 
 @media (max-width: 900px) {
   .lp-upcoming-panel[data-count="3"] .lp-upcoming-list { --cols: 2 }

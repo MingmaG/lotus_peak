@@ -310,6 +310,9 @@ function DrawerForm({
         onSent()
       }}
     >
+      {/* First, for a registration: what is being registered for is the
+          thing to confirm before typing anything. */}
+      {registration && <RegistrationSummary registration={registration} />}
       <Input
         label="Your name"
         name="name"
@@ -327,9 +330,7 @@ function DrawerForm({
         autoComplete="email"
         error={errors.email}
       />
-      {registration ? (
-        <RegistrationSummary registration={registration} />
-      ) : (
+      {!registration && (
         <Select label="Which journey" name="tripSlug" options={options} defaultValue={preselect} />
       )}
       {registration && (

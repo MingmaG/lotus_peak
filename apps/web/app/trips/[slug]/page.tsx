@@ -127,9 +127,10 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
         regions={fmt.regions(trip)}
       />
 
-      <SectionNav
-        hide={[...(showGallery ? [] : ['gallery']), ...(trip.departures.length > 0 ? [] : ['departures'])]}
-      />
+      {/* No entry for the departures: a ninth label wraps the rail onto a
+          second line at desktop widths, and the dates sit directly above
+          Enquiry, which the rail already reaches. */}
+      <SectionNav hide={showGallery ? [] : ['gallery']} />
 
       <Section id="overview" num="01" eyebrow="Overview" style={{ paddingBottom: 0 }}>
         <div

@@ -52,7 +52,8 @@ export const STATUS_WORD: Record<DepartureStatus, string | null> = {
   open: null,
   guaranteed: 'Guaranteed to run',
   'few-places': 'Few places',
-  closed: 'Registration closed',
+  /* Said once, at the card's foot, where the button would have been. */
+  closed: null,
   cancelled: null,
 }
 
