@@ -1381,3 +1381,88 @@
   .lp-upcoming-panel[data-count="1"] .lp-upcoming-list > li { flex-basis: 100% }
   .lp-departure-photo { aspect-ratio: 16 / 9 }
 }
+
+/* ---------------------------------------------------------------------------
+   The team (src/sections/about/Team.tsx) and a person's page
+   (app/about/team/[slug]).
+
+   Portraits sit on white, never on a tint: a wash behind a face reads badly.
+   The hover is the mosaic's — the photograph breathes in a little and the name
+   takes the accent — and reduced motion keeps the colour and drops the scale.
+   --------------------------------------------------------------------------- */
+.lp-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-8) var(--space-6);
+  margin-top: var(--space-6);
+}
+.lp-team-grid--small { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) }
+@media (max-width: 520px) {
+  .lp-team-grid,
+  .lp-team-grid--small { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4) }
+}
+.lp-team-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+.lp-team-photo img { transition: transform var(--dur-slow) var(--ease-breath) }
+.lp-team-card { display: block; color: inherit; text-decoration: none }
+.lp-team-card:hover { text-decoration: none }
+.lp-team-card-name {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
+  transition: color var(--dur-quick) var(--ease-breath);
+}
+.lp-team-card:hover .lp-team-photo img,
+.lp-team-card:focus-visible .lp-team-photo img,
+a.lp-team-photo:hover img { transform: scale(1.03) }
+.lp-team-card:hover .lp-team-card-name,
+.lp-team-card:focus-visible .lp-team-card-name,
+.lp-team-name:hover { color: var(--text-accent) }
+.lp-team-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: var(--radius-sm) }
+.lp-team-name { color: inherit }
+.lp-team-more {
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-team-card:hover .lp-team-photo img,
+  .lp-team-card:focus-visible .lp-team-photo img,
+  a.lp-team-photo:hover img { transform: none }
+}
+
+.lp-person-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: var(--hairline);
+  font-size: var(--text-small);
+}
+.lp-person-facts dt { color: var(--text-muted) }
+.lp-person-facts dd { margin: 0; color: var(--ink) }
+.lp-credentials {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-6);
+  margin-top: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.lp-credential {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  padding-top: var(--space-4);
+  border-top: var(--hairline);
+}
