@@ -4,7 +4,7 @@ import { getContent } from '@/content'
 import { IMG } from '@/lib/assets'
 import { ogImage } from '@/lib/seo'
 import { Reveal } from '@/motion'
-import { DepartureGrid } from '@/sections/shared/DepartureGrid'
+import { DeparturesByJourney } from '@/sections/shared/DeparturesByJourney'
 import { InquiryButton } from '@/sections/shared/InquiryButton'
 import { JsonLd } from '@/seo/JsonLd'
 import { graphForIndex } from '@/seo/graph'
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * has been closed.
  *
  * Prerendered, as every page is. The dates are in the HTML as they stood when
- * it was built; `DepartureGrid` then drops any that have left since, by the
+ * it was built; `DeparturesByJourney` then drops any that have left since, by the
  * visitor's clock, and publishing a departure reaches this page through the
  * `trips` tag within a second.
  */
@@ -96,11 +96,9 @@ export default async function UpcomingTripsPage() {
         </p>
       </Reveal>
 
-      <DepartureGrid
-        items={departures.map((d) => ({ departure: d, trip: d.trip, image: d.image ?? d.trip.image }))}
+      <DeparturesByJourney
+        departures={departures}
         renderedAt={Date.now()}
-        showTrip
-        label="Upcoming trips"
         empty={
           /* Most of these journeys are sold as "we will find a date together",
              so no dates is an ordinary state, not an error, and the page says
