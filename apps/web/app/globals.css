@@ -1912,6 +1912,20 @@ a.lp-team-photo:hover img { transform: scale(1.03) }
   text-decoration: none;
   white-space: nowrap;
 }
+/* The base stylesheet turns every link `--sky-ink` on hover, which on the
+   strip's own sky-ink ground made the text vanish the moment it was pointed
+   at or pressed. The strip's links keep its colours in every state. */
+.lp-strip a.lp-strip-slide,
+.lp-strip a.lp-strip-slide:hover,
+.lp-strip a.lp-strip-slide:focus,
+.lp-strip a.lp-strip-slide:active,
+.lp-strip a.lp-strip-slide:visited { color: var(--strip-fg-c); text-decoration: none }
+.lp-strip a.lp-strip-link,
+.lp-strip a.lp-strip-link:hover,
+.lp-strip a.lp-strip-link:focus,
+.lp-strip a.lp-strip-link:active,
+.lp-strip a.lp-strip-link:visited { color: var(--strip-accent-c); text-decoration: none }
+.lp-strip a.lp-strip-link:hover .lp-strip-link-text { text-decoration: underline; text-underline-offset: 3px }
 a.lp-strip-slide:hover .lp-strip-title,
 a.lp-strip-slide:focus-visible .lp-strip-title { text-decoration: underline; text-underline-offset: 3px }
 a.lp-strip-slide:focus-visible { outline: 2px solid var(--strip-accent-c); outline-offset: 2px }
