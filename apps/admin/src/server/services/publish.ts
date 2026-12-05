@@ -36,7 +36,7 @@ export interface SlugChange {
  * link it was created to keep.
  */
 export async function changeSlug(args: {
-  entity: 'trip' | 'post' | 'page' | 'destination' | 'activity' | 'culture';
+  entity: 'trip' | 'post' | 'page' | 'destination' | 'activity' | 'culture' | 'person';
   currentSlug: string;
   nextSlug: string;
   currentHistory: string[];

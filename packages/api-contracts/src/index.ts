@@ -63,6 +63,7 @@ export const REVALIDATE_TAGS = {
   journal: 'journal',
   gallery: 'gallery',
   reflections: 'reflections',
+  people: 'people',
   pages: 'pages',
   navigation: 'navigation',
   site: 'site',
@@ -1067,14 +1068,77 @@ export interface ApiPage {
   seo: ApiSeo;
 }
 
+/**
+ * Where somebody sits on the About page, in the order the page prints them.
+ * The label is the heading over the group, and a group with nobody in it
+ * prints no heading.
+ */
+export const PERSON_GROUPS = [
+  { key: 'FOUNDER', label: 'Founder', plural: 'Founders' },
+  { key: 'LEADERSHIP', label: 'Leadership', plural: 'Leadership' },
+  { key: 'GUIDE', label: 'Guide', plural: 'Guides' },
+  { key: 'TEAM', label: 'The office', plural: 'The office' },
+] as const;
+
+export type PersonGroup = (typeof PERSON_GROUPS)[number]['key'];
+
+/** The heading over a group: "Founder" for one founder, "Founders" for two. */
+export function personGroupHeading(key: PersonGroup, count: number): string {
+  const group = PERSON_GROUPS.find((entry) => entry.key === key);
+  if (!group) return key;
+  return count === 1 ? group.label : group.plural;
+}
+
+/** The kinds of credential, in the order a person's page prints them. */
+export const CREDENTIAL_KINDS = [
+  { key: 'LICENCE', label: 'Licences' },
+  { key: 'CERTIFICATE', label: 'Certificates' },
+  { key: 'AWARD', label: 'Awards' },
+] as const;
+
+export type CredentialKind = (typeof CREDENTIAL_KINDS)[number]['key'];
+
+/**
+ * A person as a card prints them — on the About page, in a `people` band, as
+ * a departure's guide. `ApiPersonProfile` is the whole of them, for their page.
+ */
 export interface ApiPerson {
   id: string;
+  slug: string;
   name: string;
   role: string;
+  group: PersonGroup;
+  /** One sentence for the card. Null falls back to nothing, not to the bio. */
+  summary: string | null;
   bio: string;
   photo: ApiImage | null;
+  hometown: string | null;
+  /** The year they started guiding, or joined. */
+  since: number | null;
   languages: string[];
+  specialities: string[];
   socials: ApiSocialLink[];
+  /** False keeps them on departures and pages, but off the About page's team
+   * and without a page of their own. */
+  onAbout: boolean;
+}
+
+export interface ApiCredential {
+  id: string;
+  kind: CredentialKind;
+  title: string;
+  issuer: string | null;
+  year: number | null;
+  note: string | null;
+  /** A scan of the licence or certificate, a photograph of the award. */
+  image: ApiImage | null;
+}
+
+/** A person's own page, `/about/team/<slug>`. */
+export interface ApiPersonProfile extends ApiPerson {
+  gallery: ApiImage[];
+  credentials: ApiCredential[];
+  seo: { title: string; description: string | null };
 }
 
 /* -------------------------------------------------------------------------- */

@@ -25,6 +25,11 @@ export function postPath(slug: string): string {
   return `/journal/${slug}`;
 }
 
+/** A person's page. Under About, because that is where the team is introduced. */
+export function personPath(slug: string): string {
+  return `/about/team/${slug}`;
+}
+
 /**
  * The database's enum and the wire's URL segment.
  *

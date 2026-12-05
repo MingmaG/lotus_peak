@@ -12,6 +12,7 @@ import type {
   ApiGalleryImage,
   ApiPage,
   ApiPerson,
+  ApiPersonProfile,
   ApiPost,
   ApiPostSummary,
   ApiReflection,
@@ -42,6 +43,7 @@ import {
   toGalleryImage,
   toPage,
   toPerson,
+  toPersonProfile,
   toPost,
   toPostSummary,
   toReflection,
@@ -100,6 +102,10 @@ export function createApiProvider(): ContentRepository {
         REVALIDATE_TAGS.culture,
         REVALIDATE_TAGS.gallery,
         REVALIDATE_TAGS.reflections,
+        /* The people ride on the catalogue too. Saving a person sends
+           `people`; until it was listed here the About page and a page's
+           `people` band waited for the hourly backstop. */
+        REVALIDATE_TAGS.people,
       ],
     })
 
@@ -279,6 +285,13 @@ export function createApiProvider(): ContentRepository {
       async list() {
         const { people } = await getCatalogue()
         return people.map(toPerson)
+      },
+      async bySlug(slug) {
+        const row = await fetchContentOrNull<ApiPersonProfile>(
+          `/api/public/site/people/${encodeURIComponent(slug)}`,
+          { tags: [REVALIDATE_TAGS.people] },
+        )
+        return row ? toPersonProfile(row) : null
       },
     },
 

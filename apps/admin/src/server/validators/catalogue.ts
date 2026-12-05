@@ -155,12 +155,37 @@ export const reflectionSchema = z.object({
   status: statusSchema.default('PUBLISHED'),
 });
 
+/**
+ * A licence, certificate or award. Its id is the row's when it already
+ * exists; the route replaces the whole list on save, as an itinerary's days
+ * are, so a missing id is a new row and a missing row is a deleted one.
+ */
+export const credentialSchema = z.object({
+  kind: z.enum(['LICENCE', 'CERTIFICATE', 'AWARD']),
+  title: z.string().trim().min(1, 'Every credential needs a title.').max(160),
+  issuer: z.string().trim().max(160).nullable().optional(),
+  year: z.number().int().min(1950).max(2100).nullable().optional(),
+  note: z.string().trim().max(300).nullable().optional(),
+  imageId: z.string().nullable().optional(),
+});
+
 export const personSchema = z.object({
+  /** Made from the name when left out. */
+  slug: z.string().max(140).optional(),
   name: z.string().min(1, 'Give them a name.').max(120),
   role: z.string().min(1, 'What do they do?').max(120),
-  bio: z.string().max(3_000).default(''),
+  group: z.enum(['FOUNDER', 'LEADERSHIP', 'GUIDE', 'TEAM']).default('GUIDE'),
+  summary: z.string().trim().max(240).nullable().optional(),
+  bio: z.string().max(12_000).default(''),
   photoId: z.string().nullable().optional(),
+  hometown: z.string().trim().max(120).nullable().optional(),
+  since: z.number().int().min(1950).max(2100).nullable().optional(),
   languages: z.array(z.string().max(60)).max(12).default([]),
+  specialities: z.array(z.string().max(80)).max(12).default([]),
+  showOnAbout: z.boolean().default(true),
+  /** Media ids, in the order the page shows them. */
+  galleryIds: z.array(z.string()).max(40).default([]),
+  credentials: z.array(credentialSchema).max(40).default([]),
   socials: z
     .array(
       z.object({

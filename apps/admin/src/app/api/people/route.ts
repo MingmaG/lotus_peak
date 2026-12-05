@@ -6,6 +6,11 @@ import { publishing, reorder } from '@/server/services/catalogue';
 import { MEDIA_THUMB } from '@/server/services/resource';
 import { serialiseMediaRow } from '@/server/services/media-serialise';
 import { revalidateFor } from '@/server/services/revalidate';
+import {
+  PERSON_EDITOR_INCLUDE,
+  freePersonSlug,
+  replacePersonChildren,
+} from '@/server/services/person';
 import { personSchema, reorderSchema } from '@/server/validators/catalogue';
 
 export const GET = route({
@@ -13,13 +18,22 @@ export const GET = route({
   handler: async () => {
     const rows = await db.person.findMany({
       where: { deletedAt: null },
-      orderBy: { sortOrder: 'asc' },
-      include: { photo: MEDIA_THUMB },
+      orderBy: [{ group: 'asc' }, { sortOrder: 'asc' }],
+      include: {
+        photo: MEDIA_THUMB,
+        gallery: { ...PERSON_EDITOR_INCLUDE.gallery, include: { media: MEDIA_THUMB } },
+        credentials: { ...PERSON_EDITOR_INCLUDE.credentials, include: { image: MEDIA_THUMB } },
+      },
     });
     return {
       items: rows.map((row) => ({
         ...row,
         photo: row.photo ? serialiseMediaRow(row.photo) : null,
+        gallery: row.gallery.map((item) => serialiseMediaRow(item.media)),
+        credentials: row.credentials.map((credential) => ({
+          ...credential,
+          image: credential.image ? serialiseMediaRow(credential.image) : null,
+        })),
       })),
     };
   },
@@ -29,18 +43,33 @@ export const POST = route<z.infer<typeof personSchema>>({
   permission: 'people.write',
   schema: personSchema,
   handler: async ({ body, audit }) => {
-    const row = await db.person.create({
-      data: {
-        name: body.name,
-        role: body.role,
-        bio: body.bio,
-        photoId: body.photoId ?? null,
-        languages: body.languages,
-        socials: body.socials as never,
-        sortOrder: body.sortOrder ?? (await db.person.count()),
-        ...publishing({ next: body.status, currentStatus: 'DRAFT', currentPublishedAt: null }),
-      },
+    const slug = await freePersonSlug(body.slug?.trim() || body.name);
+    const sortOrder = body.sortOrder ?? (await db.person.count());
+
+    const row = await db.$transaction(async (tx) => {
+      const created = await tx.person.create({
+        data: {
+          slug,
+          name: body.name,
+          role: body.role,
+          group: body.group,
+          summary: body.summary || null,
+          bio: body.bio,
+          photoId: body.photoId ?? null,
+          hometown: body.hometown || null,
+          since: body.since ?? null,
+          languages: body.languages,
+          specialities: body.specialities,
+          showOnAbout: body.showOnAbout,
+          socials: body.socials as never,
+          sortOrder,
+          ...publishing({ next: body.status, currentStatus: 'DRAFT', currentPublishedAt: null }),
+        },
+      });
+      await replacePersonChildren(tx, created.id, body);
+      return created;
     });
+
     audit({ action: 'CREATE', entity: 'person', entityId: row.id, entityLabel: row.name });
     void revalidateFor('person');
     return { item: row };
