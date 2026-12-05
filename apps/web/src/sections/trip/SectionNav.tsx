@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { subscribe } from '@/motion'
+import { glideTo } from '@/lib/glide'
 
 export const SECTIONS: [id: string, label: string][] = [
   ['overview', 'Overview'],
@@ -21,12 +22,31 @@ export const SECTIONS: [id: string, label: string][] = [
  * the two never drift apart as the nav changes height (audit B8). The spy rides
  * the shared scroll broker rather than adding a listener of its own (B10).
  */
-export function SectionNav({ hide = [] }: { hide?: string[] }) {
+export function SectionNav({ hide = [], title }: { hide?: string[]; title?: string }) {
   /* A band the office switched off has no anchor, and a tab that scrolls
      nowhere is worse than no tab. */
   const sections = SECTIONS.filter(([id]) => !hide.includes(id))
   const [active, setActive] = useState(sections[0]![0])
   const railRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLElement>(null)
+
+  /* The bar's height, for everything that has to land below it — a jump from
+     this bar, a glide from a Register button, `scroll-margin-top` on the
+     sections. Measured, because the journey's name row makes it taller than
+     the 56px it used to be, and a long name or a phone's font size changes it. */
+  useEffect(() => {
+    const el = barRef.current
+    if (!el) return
+    const root = document.documentElement
+    const write = () => root.style.setProperty('--trip-bar-h', `${Math.round(el.getBoundingClientRect().height)}px`)
+    write()
+    const ro = new ResizeObserver(write)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty('--trip-bar-h')
+    }
+  }, [])
 
   useEffect(() => {
     // A hash arriving in the URL wins until the reader scrolls.
@@ -67,13 +87,16 @@ export function SectionNav({ hide = [] }: { hide?: string[] }) {
     const node = document.getElementById(id)
     if (!node) return
     const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'), 10) || 88
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - (navH + 56), behavior: 'smooth' })
+    const barH = barRef.current?.getBoundingClientRect().height ?? 56
+    /* The same glide, at the same pace, as a Register button arriving here. */
+    glideTo(node, { offset: navH + barH })
     node.setAttribute('tabindex', '-1')
     node.focus({ preventScroll: true })
   }
 
   return (
     <nav
+      ref={barRef}
       id="trip-section-nav"
       aria-label="Sections"
       style={{
@@ -85,6 +108,14 @@ export function SectionNav({ hide = [] }: { hide?: string[] }) {
         padding: '0 var(--gutter)',
       }}
     >
+      {/* Which journey this is, once the title at the top has scrolled away.
+          One line whatever its length: a long name ends in an ellipsis, and
+          the whole of it is the tooltip. Not a heading — the page has its h1. */}
+      {title && (
+        <p className="lp-trip-bar-title" title={title}>
+          {title}
+        </p>
+      )}
       <div
         ref={railRef}
         className="lp-section-nav"

@@ -32,6 +32,11 @@ export type TrekCardProps = {
   priority?: boolean
   /** How wide the card renders, for the srcset. Defaults to the two-column grid. */
   sizes?: string
+  /**
+   * A quiet line on the photograph's top edge — "2 set departures · next
+   * 4 Oct 2027". Information, never urgency: no counts of places, no clock.
+   */
+  note?: string
 }
 
 /**
@@ -54,6 +59,7 @@ export function TrekCard({
   style,
   priority,
   sizes = '(max-width: 900px) 100vw, 45vw',
+  note,
 }: TrekCardProps) {
   const [h, setH] = useState(false)
 
@@ -108,6 +114,35 @@ export function TrekCard({
           />
         )}
         <div style={{ position: 'absolute', inset: 0, background: 'var(--protection)' }} />
+        {note && (
+          <span
+            style={{
+              position: 'absolute',
+              left: 20,
+              top: 18,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 14px',
+              background: 'var(--surface-veil)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid var(--border-hairline)',
+              borderRadius: 'var(--radius-sm)',
+              color: 'var(--ink)',
+              fontSize: 'var(--text-micro)',
+              fontWeight: 500,
+              letterSpacing: 'var(--tracking-label)',
+              textTransform: 'uppercase',
+            }}
+          >
+            <span
+              aria-hidden
+              style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: 'var(--sky-deep)' }}
+            />
+            {note}
+          </span>
+        )}
         <div
           style={{
             position: 'absolute',

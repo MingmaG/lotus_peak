@@ -1,9 +1,10 @@
 import { Prose } from '@/components/site/Prose'
+import { TripCard } from '@/sections/shared/TripCard'
 import { toPlainText } from '@/lib/rich-text'
 import Image from 'next/image'
-import { Button, Divider, Eyebrow, Reflection, SiteIcon, TrekCard } from '@/design-system'
+import { Button, Divider, Eyebrow, Reflection, SiteIcon } from '@/design-system'
 import { getContent } from '@/content'
-import { fmt, type PageBand, type Reflection as ReflectionData, type Trip } from '@/content/types'
+import type { PageBand, Reflection as ReflectionData, Trip } from '@/content/types'
 import { Reveal, Strip } from '@/motion'
 import { BandLink } from './BandCta'
 import { Section } from './Section'
@@ -366,18 +367,7 @@ function Band({
           >
             {chosen.map((trip, i) => (
               <Reveal key={trip.slug} delay={i * 200} y={40}>
-                <TrekCard
-                  href={`/trips/${trip.slug}`}
-                  image={trip.heroImage}
-                  imageAlt={trip.heroAlt}
-                  region={fmt.regionsShort(trip)}
-                  title={trip.title}
-                  days={fmt.duration(trip)}
-                  altitude={fmt.altitude(trip)}
-                  difficulty={trip.difficulty}
-                  price={fmt.price(trip)}
-                  sizes="(max-width: 900px) 100vw, 30vw"
-                />
+                <TripCard trip={trip} sizes="(max-width: 900px) 100vw, 30vw" />
               </Reveal>
             ))}
           </div>

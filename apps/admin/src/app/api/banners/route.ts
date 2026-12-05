@@ -14,7 +14,7 @@ export const GET = route({
   handler: async () => {
     const rows = await db.banner.findMany({
       where: { deletedAt: null },
-      orderBy: { sortOrder: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: { image: MEDIA_THUMB },
     });
     return {

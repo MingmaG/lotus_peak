@@ -16,6 +16,8 @@ import type {
   ApiPage,
   ApiPageSection,
   ApiPerson,
+  ApiPersonProfile,
+  ApiCredential,
   ApiPost,
   ApiPostSummary,
   ApiReflection,
@@ -62,8 +64,11 @@ import {
   culturePath,
   destinationPath,
   ICON_TO_WIRE,
+  personPath,
   postPath,
 } from './content-paths';
+import { FREQUENCY_TO_WIRE, readDeparturesPopup, timingToWire } from './popups';
+import { motionToWire, readMotion } from './site-motion';
 
 /**
  * Prisma rows → the shapes in `@lotuspeak/api-contracts`.
@@ -192,7 +197,7 @@ function visible(preview: boolean) {
  * publish they came from.
  */
 export async function getSite(): Promise<ApiSite> {
-  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures] =
+  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures, departuresPopup, motion] =
     await Promise.all([
       db.companyProfile.findFirst({
         where: { isSingleton: true },
@@ -210,14 +215,18 @@ export async function getSite(): Promise<ApiSite> {
       db.socialLink.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
       db.officeHours.findMany({ orderBy: { sortOrder: 'asc' } }),
       db.menu.findMany({ include: { items: { orderBy: { sortOrder: 'asc' } } } }),
-      db.announcement.findMany({ where: liveOrUpcoming(), orderBy: { sortOrder: 'asc' } }),
+      db.announcement.findMany({ where: liveOrUpcoming(), orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
       db.banner.findMany({
         where: liveOrUpcoming(),
-        orderBy: { sortOrder: 'asc' },
+        /* Created-first as the tie-break, so two rows at one position keep
+           one order rather than whichever the database returns that day. */
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         include: { image: { include: MEDIA_INCLUDE } },
       }),
       db.setting.findMany({ where: { group: 'integrations' } }),
       upcomingDepartures({ popup: true }),
+      readDeparturesPopup(),
+      readMotion(),
     ]);
 
   if (!company) {
@@ -375,6 +384,7 @@ export async function getSite(): Promise<ApiSite> {
       href: row.href,
       linkLabel: row.linkLabel,
       dismissible: row.dismissible,
+      frequency: FREQUENCY_TO_WIRE[row.frequency],
       ...schedule(row),
     })),
     banners: banners.map((row) => ({
@@ -391,9 +401,12 @@ export async function getSite(): Promise<ApiSite> {
       linkLabel: row.linkLabel,
       secondaryHref: row.secondaryHref,
       secondaryLabel: row.secondaryLabel,
+      popup: { frequency: FREQUENCY_TO_WIRE[row.frequency], delaySeconds: row.delaySeconds },
       ...schedule(row),
     })),
     upcomingDepartures: departures,
+    departuresPopup: timingToWire(departuresPopup),
+    motion: motionToWire(motion),
   };
 }
 
@@ -1466,14 +1479,66 @@ export async function listReflections(options?: {
   }));
 }
 
+/**
+ * Everyone published, in the About page's order: by group, then by the order
+ * the office dragged them into. `onAbout` travels on each row rather than
+ * filtering here, because a `people` band may name somebody the team section
+ * leaves out.
+ */
 export async function listPeople(): Promise<ApiPerson[]> {
   const rows = await db.person.findMany({
     where: PUBLISHED,
-    orderBy: { sortOrder: 'asc' },
+    orderBy: [{ group: 'asc' }, { sortOrder: 'asc' }],
     include: { photo: { include: MEDIA_INCLUDE } },
   });
 
   return rows.map(serialisePerson);
+}
+
+/**
+ * One person's page. Null for somebody unpublished or kept off the About
+ * page — they have no page to link to, so there is nothing to serve.
+ */
+export async function getPersonProfile(
+  slug: string,
+  options?: { preview?: boolean },
+): Promise<ApiPersonProfile | null> {
+  const row = await db.person.findFirst({
+    where: {
+      slug,
+      ...visible(options?.preview === true),
+      ...(options?.preview ? {} : { showOnAbout: true }),
+    },
+    include: {
+      photo: { include: MEDIA_INCLUDE },
+      gallery: { orderBy: { sortOrder: 'asc' }, include: { media: { include: MEDIA_INCLUDE } } },
+      credentials: { orderBy: { sortOrder: 'asc' }, include: { image: { include: MEDIA_INCLUDE } } },
+    },
+  });
+  if (!row) return null;
+
+  const person = serialisePerson(row);
+  return {
+    ...person,
+    gallery: row.gallery
+      .map((item) => img(item.media))
+      .filter((image): image is ApiImage => image !== null),
+    credentials: row.credentials.map(
+      (credential): ApiCredential => ({
+        id: credential.id,
+        kind: credential.kind,
+        title: credential.title,
+        issuer: credential.issuer,
+        year: credential.year,
+        note: credential.note,
+        image: img(credential.image),
+      }),
+    ),
+    seo: {
+      title: `${row.name}, ${row.role}`,
+      description: row.summary ?? null,
+    },
+  };
 }
 
 /** One person, as the About page and a departure's guide both print them. */
@@ -1482,12 +1547,19 @@ function serialisePerson(
 ): ApiPerson {
   return {
     id: row.id,
+    slug: row.slug,
     name: row.name,
     role: row.role,
+    group: row.group,
+    summary: row.summary,
     bio: row.bio,
     photo: img(row.photo),
+    hometown: row.hometown,
+    since: row.since,
     languages: row.languages,
+    specialities: row.specialities,
     socials: Array.isArray(row.socials) ? (row.socials as unknown as ApiSocialLink[]) : [],
+    onAbout: row.showOnAbout,
   };
 }
 
@@ -1594,7 +1666,7 @@ function serialiseSections(
 export async function getSitemap() {
   const SEO_FIELDS = { updatedAt: true, sitemapPriority: true, sitemapChangeFreq: true } as const;
 
-  const [trips, posts, pages, destinations, culture] = await Promise.all([
+  const [trips, posts, pages, destinations, culture, people] = await Promise.all([
     db.trip.findMany({
       where: { ...PUBLISHED, noIndex: false },
       select: { slug: true, ...SEO_FIELDS },
@@ -1614,6 +1686,12 @@ export async function getSitemap() {
     db.cultureArticle.findMany({
       where: { ...PUBLISHED, noIndex: false },
       select: { slug: true, ...SEO_FIELDS },
+    }),
+    /* A person has no SEO tab, so no priority of their own: a guide's page
+       matters, but less than a journey's. */
+    db.person.findMany({
+      where: { ...PUBLISHED, showOnAbout: true },
+      select: { slug: true, updatedAt: true },
     }),
   ]);
 
@@ -1647,6 +1725,13 @@ export async function getSitemap() {
     ...destinations.map((row) => entry(destinationPath(row.slug, row.parent?.slug), row)),
     ...culture.map((row) => entry(culturePath(row.slug), row)),
     ...posts.map((post) => entry(postPath(post.slug), post)),
+    ...people.map((person) =>
+      entry(personPath(person.slug), {
+        updatedAt: person.updatedAt,
+        sitemapPriority: 0.5,
+        sitemapChangeFreq: 'monthly',
+      }),
+    ),
     ...[...shelves].map(([key, updatedAt]) => ({
       path: `/journal/category/${key}`,
       lastModified: updatedAt.toISOString(),

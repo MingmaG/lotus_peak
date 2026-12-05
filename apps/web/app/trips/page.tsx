@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
+import { TripCard } from '@/sections/shared/TripCard'
 import { Suspense } from 'react'
-import { Button, Eyebrow, TrekCard } from '@/design-system'
+import { Button, Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
 import { ogImage } from '@/lib/seo'
 import { IMG } from '@/lib/assets'
-import { fmt } from '@/content/types'
 import { Reveal } from '@/motion'
 import { TripFilter } from '@/sections/trips/TripFilter'
 import { JsonLd } from '@/seo/JsonLd'
@@ -141,18 +141,11 @@ export default async function TripsPage() {
             */}
           {trips.map((t, i) => (
             <div key={t.slug} data-trip-type={t.type}>
-              <TrekCard
-                href={`/trips/${t.slug}`}
+              <TripCard
+                trip={t}
+                short={false}
                 size="lg"
                 kera={false}
-                image={t.heroImage}
-                imageAlt={t.heroAlt}
-                title={t.title}
-                region={fmt.regions(t)}
-                days={fmt.duration(t)}
-                altitude={fmt.altitude(t)}
-                difficulty={t.difficulty}
-                price={fmt.price(t)}
                 excerpt={t.excerpt}
                 priority={i < 2}
               />

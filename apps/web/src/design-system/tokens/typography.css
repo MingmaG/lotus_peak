@@ -16,11 +16,16 @@
 --text-h1:clamp(2.5rem,4.5vw,4rem);
 --text-h2:clamp(2rem,3.2vw,2.875rem);
 --text-h3:1.75rem;
+/* A card's heading: a name under a portrait. Was referenced before it was
+   defined, and fell back to the inherited size. */
+--text-h4:1.25rem;
 --text-lead:1.375rem;
 --text-body-size:1.125rem;
 --text-small:1rem;
 --text-label:.875rem;
 --text-micro:.75rem;
+/* A place name on the menu map on a phone: eleven of them share 340px. */
+--text-map-compact:.5625rem;
 --leading-display:1.05;
 --leading-heading:1.2;
 --leading-body:1.65;

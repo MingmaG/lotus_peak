@@ -22,7 +22,7 @@ export default async function DeparturePage({ params }: { params: Promise<{ id: 
     db.trip.findMany({
       where: { deletedAt: null },
       orderBy: { sortOrder: 'asc' },
-      select: { id: true, title: true },
+      select: { id: true, title: true, durationDays: true, priceFromUsd: true },
     }),
     guideOptions(),
   ]);

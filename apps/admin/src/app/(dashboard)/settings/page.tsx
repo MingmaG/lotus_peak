@@ -1,5 +1,6 @@
 import {
   Building2,
+  Gauge,
   KeyRound,
   Mail,
   Users,
@@ -39,6 +40,13 @@ export default async function SettingsPage() {
       title: 'Company',
       description:
         'Name, address, telephone, social links, office hours and the default SEO — once, for the whole site.',
+      permission: 'settings.read' as const,
+    },
+    {
+      href: '/settings/motion',
+      icon: Gauge,
+      title: 'Motion',
+      description: 'How quickly the website moves — words appearing as a visitor scrolls, and the glide to a section.',
       permission: 'settings.read' as const,
     },
     {

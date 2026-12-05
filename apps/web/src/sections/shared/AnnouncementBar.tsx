@@ -62,7 +62,7 @@ export function AnnouncementBar({
   renderedAt: number
 }) {
   const now = useNoticeClock(renderedAt, announcements)
-  const [closed, close] = useClosed()
+  const [closed, close] = useClosed(pathname)
   const reduced = usePrefersReducedMotion()
 
   const shown = useMemo(
@@ -149,7 +149,7 @@ export function AnnouncementBar({
             type="button"
             className="lp-notice-close"
             aria-label="Close this announcement"
-            onClick={() => close(active.id, active.version)}
+            onClick={() => close(active.id, active.version, active.frequency)}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />

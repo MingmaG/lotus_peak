@@ -74,11 +74,46 @@ const PIN_ICON_SIZE: Partial<Record<SiteIconName, number>> = {
 }
 
 /**
- * Below this container width the eleven labels overlap each other and the map
- * they point at, so the map keeps its districts and drops its places. The
- * tooltip still names whatever is under the finger.
+ * Below this container width the eleven full labels — drawing, name, sights,
+ * leader line — overlap each other and the map they point at. A phone gets the
+ * compact set instead (`COMPACT_SIDE`): a dot on each place and its name
+ * beside it, small, which is what somebody looking at a map on a phone wants
+ * to read anyway.
  */
 const PINS_MIN_WIDTH = 520
+
+/**
+ * Which side of its dot each name sits on in the compact set. Hand-placed, as
+ * the full labels are: Paro and Thimphu are thirteen pixels apart on a phone,
+ * so one goes left and the other below, and so on round the country.
+ */
+const COMPACT_SIDE: Record<string, 'l' | 'r' | 't' | 'b'> = {
+  'BT-15': 'b', // Thimphu
+  'BT-11': 'l', // Paro
+  'BT-12': 'b', // Phuentsholing
+  'BT-23': 'r', // Punakha
+  'BT-GA': 't', // Gasa
+  'BT-33': 't', // Bumthang
+  'BT-44': 'r', // Lhuentse
+  'BT-41': 'b', // Trashigang — right runs off a phone's screen; above meets Mongar
+  'BT-43': 'b', // Pemagatshel
+  'BT-42': 't', // Mongar
+  'BT-32': 'b', // Trongsa
+}
+
+/** The phone's resting tilt, in degrees: enough to show the extrusion, not enough to bury a name. */
+const COMPACT_TILT = 14
+
+/** How far above the map's face the compact names float, in px. */
+const COMPACT_LIFT = 30
+
+/** Where a compact name sits against its dot. */
+const COMPACT_PLACE: Record<'l' | 'r' | 't' | 'b', CSSProperties> = {
+  l: { right: 6, top: 0, transform: 'translateY(-50%) translateZ(1px)' },
+  r: { left: 6, top: 0, transform: 'translateY(-50%) translateZ(1px)' },
+  t: { left: 0, bottom: 6, transform: 'translateX(-50%) translateZ(1px)' },
+  b: { left: 0, top: 6, transform: 'translateX(-50%) translateZ(1px)' },
+}
 
 /** How far a pointer may travel before a press counts as a turn, not a click. */
 const DRAG_SLOP = 4
@@ -226,11 +261,17 @@ export function MenuMap({
     return () => clearTimeout(t)
   }, [settleAfter, reduced])
 
-  const baseTilt = settled ? settleTilt : tilt
+  /* Nearly flat on a phone. Tilted, a name hanging below its dot stands up
+     out of the map and half of it sinks behind the surface; flat, the names
+     lie on it, and the country's north-south is not foreshortened into a
+     strip that eleven names cannot share. Still turns under a finger. */
+  const baseTilt = width > 0 && width < PINS_MIN_WIDTH && pins ? COMPACT_TILT : settled ? settleTilt : tilt
   const baseDepth = settled ? settleDepth : depth
   const rx = rot.rx ?? baseTilt
   const rz = rot.rz
   const showPins = pins && width >= PINS_MIN_WIDTH
+  /* Zero until measured, so neither set flashes in before the width is known. */
+  const showCompact = pins && width > 0 && width < PINS_MIN_WIDTH
 
   const count = Math.max(0, Math.min(16, baseDepth))
   const layers = Array.from({ length: count }, (_, i) => {
@@ -410,7 +451,10 @@ export function MenuMap({
           position: 'absolute',
           inset: 0,
           transformStyle: 'preserve-3d',
-          transform: `rotateX(${rx}deg) rotateZ(${rz}deg)`,
+          /* On a phone the country is drawn larger, into the margin the
+             viewBox keeps for the full labels' leader lines, which the compact
+             names do not need. 1.3 keeps it inside the frame at every turn. */
+          transform: `${showCompact ? 'scale(1.3) ' : ''}rotateX(${rx}deg) rotateZ(${rz}deg)`,
           transition: drag
             ? 'none'
             : rot.rx == null
@@ -487,6 +531,21 @@ export function MenuMap({
               />
             ))}
 
+            {showCompact &&
+              PLACES.map((p, i) => (
+                <circle
+                  key={p.id}
+                  cx={p.cx}
+                  cy={p.cy}
+                  r="7"
+                  fill="var(--white)"
+                  stroke="var(--maroon)"
+                  strokeWidth="3"
+                  pointerEvents="none"
+                  style={fade(`${(1.4 + i * 0.09).toFixed(2)}s`)}
+                />
+              ))}
+
             {showPins &&
               PLACES.map((p, i) => {
                 const bend: [number, number] =
@@ -507,6 +566,46 @@ export function MenuMap({
                 )
               })}
           </svg>
+
+          {/* The compact names: upright like the full labels, counter-rotated
+              by what the map is turned by, and buttons like them. */}
+          {showCompact && (
+            <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', pointerEvents: 'none' }}>
+              {PLACES.map((p, i) => (
+                <div key={p.id} style={{ position: 'absolute', ...at(p.cx, p.cy), width: 0, height: 0, transformStyle: 'preserve-3d', zIndex: 2 }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      width: 0,
+                      height: 0,
+                      transformOrigin: '0 0',
+                      /* Lifted off the face first: turned to face the reader,
+                         a name below its dot would otherwise tip into the map
+                         and half of it disappear behind the surface. */
+                      transform: `translateZ(${COMPACT_LIFT}px) rotateZ(${-rz}deg) rotateX(${-rx}deg)`,
+                      ...fade(`${(1.4 + i * 0.09).toFixed(2)}s`),
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => choose({ id: p.id, name: p.name })}
+                      aria-current={here === p.id ? 'page' : undefined}
+                      className="lp-map-compact-name"
+                      style={{
+                        position: 'absolute',
+                        ...COMPACT_PLACE[COMPACT_SIDE[p.id] ?? 'r'],
+                        color: lit(p.id) ? 'var(--sky-deep)' : 'var(--maroon)',
+                      }}
+                    >
+                      {p.name}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* The labels stand on the map but face the reader: each one is
               counter-rotated by exactly what the map is turned by. */}

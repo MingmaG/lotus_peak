@@ -7,6 +7,16 @@
 --dur-quick:.3s;
 --dur-slow:.7s;
 --dur-reveal:1.8s;
+/* The glide down a journey's page to its dates or its enquiry form. Like
+   --dur-reveal and --reveal-stagger, the office overrides it from the panel
+   (Settings → Motion); these are the design's own values. */
+--dur-glide:2.4s;
+/* How long a coming-departures slide rests before the carousel turns to the next. 0s, under reduced motion, is "never on its own". */
+--dur-carousel:7s;
+/* The beat at the top of a journey's page before the glide sets off, so the visitor
+   sees where they have arrived. */
+--delay-glide:.35s;
+--reveal-stagger:1;
 --dur-breath:8s;
 --dur-mist:24s;
 /* The menu map's ease from its opening pose into its resting one. Long
@@ -32,4 +42,4 @@
 --delay-drift:.45s;
 --delay-veil-out:.65s;
 }
-@media (prefers-reduced-motion:reduce){:root{--dur-quick:0s;--dur-slow:0s;--dur-reveal:0s;--dur-breath:0s;--dur-mist:0s;--dur-map-settle:0s;--dur-turn:0s;--dur-veil:0s;--dur-rise:0s;--dur-drift:0s;--dur-beam:0s;--delay-rise:0s;--delay-drift:0s;--delay-veil-out:0s}}
+@media (prefers-reduced-motion:reduce){:root{--dur-quick:0s;--dur-slow:0s;--dur-reveal:0s;--dur-glide:0s;--delay-glide:0s;--dur-carousel:0s;--dur-breath:0s;--dur-mist:0s;--dur-map-settle:0s;--dur-turn:0s;--dur-veil:0s;--dur-rise:0s;--dur-drift:0s;--dur-beam:0s;--delay-rise:0s;--delay-drift:0s;--delay-veil-out:0s}}

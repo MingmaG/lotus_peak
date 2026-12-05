@@ -1,5 +1,6 @@
 'use client';
 
+import { PopupTimingFields, type Frequency } from './popup-timing';
 import { CatalogueScreen } from '@/components/content/catalogue';
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import { MediaPicker, type PickedMedia } from '@/components/media/media-picker';
@@ -32,6 +33,8 @@ interface Row {
   linkLabel: string | null;
   secondaryHref: string | null;
   secondaryLabel: string | null;
+  frequency: Frequency;
+  delaySeconds: number;
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -53,12 +56,14 @@ interface Form extends ScheduleForm {
   linkLabel: string;
   secondaryHref: string;
   secondaryLabel: string;
+  frequency: Frequency;
+  delaySeconds: number;
   isNew: boolean;
 }
 
 const PLACEMENTS: { value: Placement; label: string; hint: string }[] = [
   { value: 'PAGE_END', label: 'Above the footer', hint: 'A band at the end of the page. Quiet, and seen by everyone who reads to the end.' },
-  { value: 'POPUP', label: 'Pop-up', hint: 'Opens once, a few seconds in. Closed, it stays closed for that visitor until you edit it.' },
+  { value: 'POPUP', label: 'Pop-up', hint: 'Opens over the page, in its turn after the departures pop-up and any pop-up above it in this list. You choose how soon and how often.' },
 ];
 
 const LAYOUTS: { value: Layout; label: string }[] = [
@@ -99,7 +104,7 @@ function LayoutSketch({ layout }: { layout: Layout }) {
  *
  * Two places to put one. Above the footer is the default, because it costs a
  * visitor nothing; a pop-up interrupts, so it opens once and late, and the
- * website never shows more than one pop-up on a page.
+ * pop-ups open one after another, in the order of this list.
  */
 export function BannersScreen({
   canWrite,
@@ -116,7 +121,7 @@ export function BannersScreen({
       queryKey="banners"
       basePath="/banners"
       title="Banners"
-      description="Promotions with a photograph and a paragraph — above the footer, or as a pop-up. Earlier in this list wins where two would share a place."
+      description="Promotions with a photograph and a paragraph — above the footer, or as a pop-up. Drag to set the order: bands stack in it, and pop-ups open one after another in it, after the departures pop-up."
       editId={editId}
       primary={(row) => row.name || row.heading}
       thumbnail={(row) => row.image?.thumbnailUrl ?? row.image?.url ?? null}
@@ -146,6 +151,8 @@ export function BannersScreen({
         linkLabel: '',
         secondaryHref: '',
         secondaryLabel: '',
+        frequency: 'ONCE',
+        delaySeconds: 2,
         ...BLANK_SCHEDULE,
         isNew: true,
       })}
@@ -162,6 +169,8 @@ export function BannersScreen({
         linkLabel: row.linkLabel ?? '',
         secondaryHref: row.secondaryHref ?? '',
         secondaryLabel: row.secondaryLabel ?? '',
+        frequency: row.frequency,
+        delaySeconds: row.delaySeconds,
         ...scheduleToForm(row),
         isNew: false,
       })}
@@ -178,6 +187,8 @@ export function BannersScreen({
         linkLabel: form.linkLabel || null,
         secondaryHref: form.secondaryHref || null,
         secondaryLabel: form.secondaryLabel || null,
+        frequency: form.frequency,
+        delaySeconds: form.delaySeconds,
         ...scheduleToBody(form),
       })}
       renderForm={(form, set) => (
@@ -210,6 +221,14 @@ export function BannersScreen({
                 ))}
               </div>
             </Field>
+
+            {form.placement === 'POPUP' && (
+              <PopupTimingFields
+                frequency={form.frequency}
+                delaySeconds={form.delaySeconds}
+                onChange={(next) => set(next)}
+              />
+            )}
 
             <MediaPicker
               label="Photograph"

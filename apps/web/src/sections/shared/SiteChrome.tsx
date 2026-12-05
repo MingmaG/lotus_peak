@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
@@ -17,26 +17,23 @@ import {
 import { Dignities, Halo } from '@/motion'
 import { ENQUIRY_LIMITS, countWords } from '@lotuspeak/api-contracts'
 import { enquiryErrors } from '@/lib/enquiry-rules'
+import { interceptGlideLinks } from '@/lib/glide'
 import { sendEnquiry } from '@/lib/send-enquiry'
-import type { Departure, Destination, SiteSettings, Trip } from '@/content/types'
-import { departureDates, languageList } from '@/lib/departures'
+import type { Destination, SiteSettings, Trip } from '@/content/types'
 import { AnnouncementBar } from './AnnouncementBar'
+import { BackToTop } from './BackToTop'
 import { BannerPopup, PageEndBanners } from './Banners'
 import { Captcha } from './Captcha'
 import { UpcomingDeparturesPopup } from './UpcomingDepartures'
 import { WhatsAppFloat } from './WhatsAppFloat'
 
-/** What a Register button hands the drawer: the journey, and the date on it. */
-export type Registration = { tripSlug: string; tripTitle: string; departure: Departure }
-
 type DrawerCtx = {
-  open: (tripSlug?: string) => void
   /**
-   * The same drawer, opened for one dated departure. The journey is fixed and
-   * the dates and the guide are shown at the top of the form; what is sent is
-   * an ordinary enquiry with the departure's id on it.
+   * The drawer is for a general enquiry. Registering for a date is done on the
+   * journey's own page, in its enquiry form, where the dates can be compared
+   * and changed — see `registerHref` in `lib/departures`.
    */
-  register: (registration: Registration) => void
+  open: (tripSlug?: string) => void
   notify: (message: string) => void
   /** The company's email, for a form to offer when its enquiry did not arrive. */
   email: string
@@ -45,7 +42,6 @@ type DrawerCtx = {
 }
 const Ctx = createContext<DrawerCtx>({
   open: () => {},
-  register: () => {},
   notify: () => {},
   email: '',
   captchaSiteKey: null,
@@ -93,15 +89,22 @@ export function SiteChrome({
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [preselect, setPreselect] = useState<string | undefined>()
-  const [registration, setRegistration] = useState<Registration | null>(null)
   /**
-   * Whether the office's own pop-up banner has opened on this page view.
-   *
-   * At most one pop-up a page view, and the office's banner goes first — it
-   * is the thing somebody chose to say today. The departures pop-up waits a
-   * little longer than the banner does, and stands down if the banner opened.
+   * The pop-up queue: the departures pop-up first, then the office's banners
+   * in their order. `departuresDue` is null until the departures pop-up knows
+   * whether it has anything for this visitor; banners wait until it is false.
+   * `departuresDone` is when it closed, so the first banner counts from then.
    */
-  const [bannerPopupShown, setBannerPopupShown] = useState(false)
+  const [departuresDue, setDeparturesDue] = useState<boolean | null>(null)
+  const [departuresDone, setDeparturesDone] = useState<number | null>(null)
+  /* The page a pop-up's link is leaving. Nothing more opens on it while the
+     next page loads; on that page the queue carries on. */
+  const [leaving, setLeaving] = useState<string | null>(null)
+  const onLeave = useCallback(() => setLeaving(window.location.pathname), [])
+  /* The page a visitor reached through a Register button or a departure card.
+     They came to fill in the form; a pop-up opening over it is in the way. */
+  const [registering, setRegistering] = useState<string | null>(null)
+  const held = leaving === pathname || registering === pathname
   const [toast, setToast] = useState<string | null>(null)
 
   const notify = useCallback((message: string) => {
@@ -110,35 +113,34 @@ export function SiteChrome({
   }, [])
 
   const open = useCallback((tripSlug?: string) => {
-    setRegistration(null)
     setPreselect(tripSlug)
     setDrawerOpen(true)
   }, [])
 
-  /* Stable: BannerPopup's timer effect depends on it, and a new function each
-     render would restart the six seconds every time this component did. */
-  const onBannerPopup = useCallback(() => setBannerPopupShown(true), [])
-
-  const register = useCallback((next: Registration) => {
-    setRegistration(next)
-    setPreselect(next.tripSlug)
-    setDrawerOpen(true)
-  }, [])
 
   const email = settings.contact.email
   const captchaSiteKey = settings.captchaSiteKey
   const ctx = useMemo(
-    () => ({ open, register, notify, email, captchaSiteKey }),
-    [open, register, notify, email, captchaSiteKey],
+    () => ({ open, notify, email, captchaSiteKey }),
+    [open, notify, email, captchaSiteKey],
   )
 
-  // Close the drawer on navigation, and start the next page with one pop-up to spend.
+  /* A link to a journey's dates or enquiry form glides there (lib/glide.ts). */
+  const router = useRouter()
+  useEffect(() => interceptGlideLinks((href, options) => router.push(href, options), setRegistering), [router])
+
+  // Close the drawer on navigation.
   useEffect(() => {
     setDrawerOpen(false)
-    setBannerPopupShown(false)
+    setDeparturesDone(null)
   }, [pathname])
 
-  const navItems: NavItem[] = settings.nav
+  /* The Upcoming trips page is the one the office wants noticed, so its link
+     wears the moving colours wherever the office puts it in the menu. */
+  const navItems: NavItem[] = settings.nav.map((item) => ({
+    ...item,
+    highlight: item.href === '/upcoming-trips',
+  }))
   const active = navItems.find((i) => pathname === i.href || pathname.startsWith(i.href + '/'))?.label
 
   const journeyOptions = [
@@ -190,15 +192,11 @@ export function SiteChrome({
       <InquiryDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        {...(registration ? { title: 'Register for these dates' } : {})}
         footer="No deposit, no obligation. Just a reply."
       >
         <DrawerForm
-          /* Remounted for each registration and back, so a form that was
-             registering for one date never sends that date's id with an
-             ordinary enquiry, nor keeps the last date's journey selected. */
-          key={registration ? `register-${registration.departure.id}` : `enquire-${preselect ?? ''}`}
-          registration={registration}
+          /* Remounted for each journey, so the last one is not kept selected. */
+          key={`enquire-${preselect ?? ''}`}
           email={email}
           captchaSiteKey={captchaSiteKey}
           open={drawerOpen}
@@ -206,13 +204,7 @@ export function SiteChrome({
           preselect={preselect}
           onSent={() => {
             setDrawerOpen(false)
-            /* "Registered", not "your place is booked": a person in the
-               office confirms the place, and the toast must not promise it. */
-            notify(
-              registration
-                ? 'Registered. We will write back within two days to confirm your place.'
-                : 'Sent. We will write back within two days.',
-            )
+            notify('Sent. We will write back within two days.')
           }}
           onFailed={notify}
         />
@@ -222,16 +214,23 @@ export function SiteChrome({
         banners={settings.banners}
         pathname={pathname}
         renderedAt={renderedAt}
-        suppressed={drawerOpen}
-        onOpen={onBannerPopup}
+        suppressed={drawerOpen || held || departuresDue !== false}
+        after={departuresDone}
+        onLeave={onLeave}
       />
 
       <UpcomingDeparturesPopup
         departures={settings.upcomingDepartures}
+        timing={settings.departuresPopup}
         pathname={pathname}
         renderedAt={renderedAt}
-        suppressed={drawerOpen || bannerPopupShown}
+        suppressed={drawerOpen || held}
+        onDue={setDeparturesDue}
+        onDone={setDeparturesDone}
+        onLeave={onLeave}
       />
+
+      <BackToTop />
 
       {settings.whatsapp && <WhatsAppFloat whatsapp={settings.whatsapp} pathname={pathname} trips={trips} />}
 
@@ -257,7 +256,6 @@ export function SiteChrome({
 }
 
 function DrawerForm({
-  registration,
   email,
   captchaSiteKey,
   open,
@@ -266,7 +264,6 @@ function DrawerForm({
   onSent,
   onFailed,
 }: {
-  registration: Registration | null
   email: string
   captchaSiteKey: string | null
   /** Whether the drawer is showing. The form stays mounted when it is not. */
@@ -310,9 +307,6 @@ function DrawerForm({
         onSent()
       }}
     >
-      {/* First, for a registration: what is being registered for is the
-          thing to confirm before typing anything. */}
-      {registration && <RegistrationSummary registration={registration} />}
       <Input
         label="Your name"
         name="name"
@@ -330,23 +324,7 @@ function DrawerForm({
         autoComplete="email"
         error={errors.email}
       />
-      {!registration && (
-        <Select label="Which journey" name="tripSlug" options={options} defaultValue={preselect} />
-      )}
-      {registration && (
-        <Input
-          label="How many of you"
-          name="adults"
-          type="number"
-          inputMode="numeric"
-          min={ENQUIRY_LIMITS.adults.min}
-          max={ENQUIRY_LIMITS.adults.max}
-          step={1}
-          placeholder="2"
-          hint="Adults. Tell us about children below."
-          error={errors.adults}
-        />
-      )}
+      <Select label="Which journey" name="tripSlug" options={options} defaultValue={preselect} />
       <Input
         label="What are you hoping for"
         name="message"
@@ -372,55 +350,5 @@ function DrawerForm({
         {pending ? 'Sending' : 'Send'}
       </Button>
     </form>
-  )
-}
-
-/**
- * The journey, the dates and the guide, at the top of a registration — in
- * place of the journey list, because the Register button already chose them.
- *
- * Three hidden fields carry the choice. `preferredDates` is the dates written
- * out, so the enquiry and both of its emails say which departure in the words
- * the traveller saw, with no change to either template.
- */
-function RegistrationSummary({ registration }: { registration: Registration }) {
-  const { departure, tripSlug, tripTitle } = registration
-  const dates = departureDates(departure)
-  const guide = departure.guide
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gap: 'var(--space-2)',
-        paddingBottom: 'var(--space-5)',
-        borderBottom: 'var(--hairline)',
-      }}
-    >
-      <input type="hidden" name="tripSlug" value={tripSlug} />
-      <input type="hidden" name="departureId" value={departure.id} />
-      <input
-        type="hidden"
-        name="preferredDates"
-        value={`${dates}${guide ? `, guided by ${guide.name}` : ''} (registered departure)`}
-      />
-      <span
-        style={{
-          fontSize: 'var(--text-micro)',
-          letterSpacing: 'var(--tracking-label)',
-          textTransform: 'uppercase',
-          color: 'var(--text-muted)',
-        }}
-      >
-        Journey and dates
-      </span>
-      <span style={{ fontSize: 'var(--text-lead)', color: 'var(--ink)' }}>{tripTitle}</span>
-      <span>{dates}</span>
-      {guide && (
-        <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-small)' }}>
-          Guided by {guide.name}
-          {guide.languages.length > 0 && `, in ${languageList(guide.languages)}`}
-        </span>
-      )}
-    </div>
   )
 }

@@ -39,6 +39,15 @@
 
 html { scroll-behavior: smooth }
 body { overscroll-behavior-y: none }
+/* Nothing may widen the page sideways. Something wider than a phone — a
+   select sized to its longest option, a closed tooltip still holding its box
+   — gave real phones a horizontal scroll that a desktop browser's phone view
+   did not show, because iOS Safari ignores `overflow-x: hidden` on body and
+   widens the page to fit instead. `clip`, not `hidden`, on both: it clips
+   without making a scroll container, so the journey page's sticky section
+   bar still sticks. The cause of an overflow still gets fixed where it is;
+   this is the net under it. */
+html, body { overflow-x: clip }
 button, a, img, [role=button] { transition-timing-function: var(--ease-inhale) !important }
 
 /* ---------------------------------------------------------------------------
@@ -148,6 +157,9 @@ button, a, img, [role=button] { transition-timing-function: var(--ease-inhale) !
    --------------------------------------------------------------------------- */
 @media (max-width: 760px) {
   .lp-dignity-plate { grid-template-columns: minmax(0, 1fr) !important }
+  .lp-dignity-plate > :first-child { padding: var(--space-4) !important; max-height: 34vh }
+  .lp-dignity-plate > :first-child img { max-height: calc(34vh - 2 * var(--space-4)); width: auto !important }
+  .lp-dignity-plate > :last-child { padding: var(--space-5) !important }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -178,3 +190,22 @@ button, a, img, [role=button] { transition-timing-function: var(--ease-inhale) !
   .strip { overflow-x: auto; scrollbar-width: none }
   .strip-track { transform: none !important }
 }
+
+/* The plate's way round the four: the one before and the one after, by name. */
+.lp-dignity-steps {
+  display: flex; justify-content: space-between; gap: var(--space-3);
+  padding-top: var(--space-4); border-top: var(--hairline);
+  /* Held at the foot of the plate while its words scroll, so on a phone the
+     way to the next dignity is in sight before the reader reaches the end. */
+  position: sticky; bottom: 0; padding-bottom: var(--space-4); background: var(--surface-page);
+}
+.lp-dignity-step {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: 44px; padding: 0 var(--space-4);
+  border: var(--hairline); border-radius: var(--radius-pill); background: transparent;
+  font: inherit; font-size: var(--text-micro); letter-spacing: var(--tracking-label); text-transform: uppercase;
+  color: var(--text-muted); cursor: pointer;
+  transition: color var(--dur-quick) var(--ease-breath), border-color var(--dur-quick) var(--ease-breath);
+}
+.lp-dignity-step:hover { color: var(--text-accent); border-color: var(--text-accent) }
+.lp-dignity-step:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }

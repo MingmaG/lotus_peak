@@ -444,6 +444,10 @@ export type SiteSettings = {
   banners: Banner[]
   /** The departures the office chose for the pop-up, soonest first. */
   upcomingDepartures: UpcomingDeparture[]
+  /** When the departures pop-up opens and how often it comes back. */
+  departuresPopup: PopupTiming
+  /** How quickly the site moves. See `ApiMotion`. */
+  motion: Motion
 }
 
 /* ---------------------------------------------------------------------------
@@ -457,6 +461,8 @@ export type DepartureStatus = 'open' | 'guaranteed' | 'few-places' | 'closed' | 
  * photograph travels on the record, alt and size included, as a banner's does.
  */
 export type DepartureGuide = {
+  /** Their page, when they have one. A guide kept off the About page has none. */
+  href: string | null
   name: string
   role: string
   /** Sanitised HTML — already through `renderStoredRichText`. */
@@ -535,6 +541,8 @@ export type Announcement = NoticeSchedule & {
   href: string | null
   linkLabel: string | null
   dismissible: boolean
+  /** Once closed, when it comes back. */
+  frequency: NoticeFrequency
 }
 
 export type BannerImage = {
@@ -545,6 +553,26 @@ export type BannerImage = {
   focal: [x: number, y: number]
 }
 
+
+/**
+ * How often a visitor sees a notice again: a pop-up after it has opened, an
+ * announcement after it has been closed. An edit always shows it once more.
+ */
+export type NoticeFrequency = 'once' | 'session' | 'daily' | 'always'
+
+export type Motion = {
+  /** Seconds a paragraph or photograph takes to appear. */
+  revealSeconds: number
+  /** The spacing between items of a group, as a percentage of the design's. */
+  staggerPercent: number
+  /** Seconds the glide down a journey's page to a section takes. */
+  glideSeconds: number
+}
+export type PopupTiming = {
+  frequency: NoticeFrequency
+  /** Seconds after the page began to load. */
+  delaySeconds: number
+}
 export type Banner = NoticeSchedule & {
   id: string
   version: string
@@ -560,6 +588,8 @@ export type Banner = NoticeSchedule & {
   linkLabel: string | null
   secondaryHref: string | null
   secondaryLabel: string | null
+  /** A pop-up's timing. The page-end placement ignores it. */
+  popup: PopupTiming
 }
 
 /* ---------------------------------------------------------------------------
@@ -702,12 +732,47 @@ export type SitePage = {
   }
 }
 
+export type PersonGroup = 'FOUNDER' | 'LEADERSHIP' | 'GUIDE' | 'TEAM'
+
+/**
+ * Somebody as a card prints them. `href` is null for a person kept off the
+ * About page, who has no page of their own to link to.
+ */
 export type Person = {
   id: string
+  slug: string
+  href: string | null
   name: string
   role: string
+  group: PersonGroup
+  summary: string | null
   bio: string
   photo: string | null
   photoAlt: ImageAlt
+  /** The portrait with its size and focal point, for a crop that keeps the face. */
+  portrait: BannerImage | null
+  hometown: string | null
+  since: number | null
   languages: string[]
+  specialities: string[]
+  onAbout: boolean
+}
+
+export type CredentialKind = 'LICENCE' | 'CERTIFICATE' | 'AWARD'
+
+export type Credential = {
+  id: string
+  kind: CredentialKind
+  title: string
+  issuer: string | null
+  year: number | null
+  note: string | null
+  image: TripPhoto | null
+}
+
+/** A person's own page, `/about/team/<slug>`. */
+export type PersonProfile = Person & {
+  gallery: TripPhoto[]
+  credentials: Credential[]
+  seo: { title: string; description: string | null }
 }

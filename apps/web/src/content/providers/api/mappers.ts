@@ -10,6 +10,7 @@ import type {
   ApiPage,
   ApiPageSection,
   ApiPerson,
+  ApiPersonProfile,
   ApiCultureArticle,
   ApiCultureSummary,
   ApiDestination,
@@ -40,6 +41,7 @@ import type {
   GalleryImage,
   PageBand,
   Person,
+  PersonProfile,
   Post,
   PostPage,
   SitePage,
@@ -552,6 +554,8 @@ export function toSettings(site: ApiSite): SiteSettings {
     announcements: site.announcements.map(toAnnouncement).filter((row) => row.message),
     banners: site.banners.map(toBanner),
     upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
+    departuresPopup: site.departuresPopup,
+    motion: site.motion,
   }
 }
 
@@ -571,6 +575,7 @@ export function toAnnouncement(row: ApiAnnouncement): Announcement {
     href: row.href,
     linkLabel: row.linkLabel,
     dismissible: row.dismissible,
+    frequency: row.frequency,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     showOn: row.showOn,
@@ -598,6 +603,7 @@ export function toBanner(row: ApiBanner): Banner {
     linkLabel: row.linkLabel,
     secondaryHref: row.secondaryHref,
     secondaryLabel: row.secondaryLabel,
+    popup: row.popup,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     showOn: row.showOn,
@@ -777,15 +783,44 @@ function toBand(section: ApiPageSection): PageBand | null {
   }
 }
 
+/** A person's page. One spelling, so a card and the sitemap never disagree. */
+export const personHref = (slug: string) => `/about/team/${slug}`
+
 export function toPerson(row: ApiPerson): Person {
   return {
     id: row.id,
+    slug: row.slug,
+    href: row.onAbout ? personHref(row.slug) : null,
     name: row.name,
     role: row.role,
+    group: row.group,
+    summary: row.summary,
     bio: renderStoredRichText(row.bio),
     photo: row.photo ? imagePath(row.photo) : null,
     photoAlt: row.photo?.alt,
+    portrait: toCardImage(row.photo),
+    hometown: row.hometown,
+    since: row.since,
     languages: row.languages,
+    specialities: row.specialities,
+    onAbout: row.onAbout,
+  }
+}
+
+export function toPersonProfile(row: ApiPersonProfile): PersonProfile {
+  return {
+    ...toPerson(row),
+    gallery: row.gallery.map(toTripPhoto),
+    credentials: row.credentials.map((credential) => ({
+      id: credential.id,
+      kind: credential.kind,
+      title: credential.title,
+      issuer: credential.issuer,
+      year: credential.year,
+      note: credential.note,
+      image: credential.image ? toTripPhoto(credential.image) : null,
+    })),
+    seo: row.seo,
   }
 }
 
@@ -832,6 +867,7 @@ export function toDeparture(row: ApiDeparture): Departure {
     image: toCardImage(row.image),
     guide: row.guide
       ? {
+          href: row.guide.onAbout ? personHref(row.guide.slug) : null,
           name: row.guide.name,
           role: row.guide.role,
           bio: renderStoredRichText(row.guide.bio),

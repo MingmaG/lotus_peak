@@ -14,14 +14,14 @@ export default async function NewDeparturePage() {
     db.trip.findMany({
       where: { deletedAt: null },
       orderBy: { sortOrder: 'asc' },
-      select: { id: true, title: true },
+      select: { id: true, title: true, durationDays: true, priceFromUsd: true },
     }),
     guideOptions(),
   ]);
 
   return (
     <DepartureEditor
-      initial={blankDeparture(trips[0]?.id ?? '')}
+      initial={blankDeparture(trips[0] ?? null)}
       trips={trips}
       guides={guides}
       canWrite={canWrite}

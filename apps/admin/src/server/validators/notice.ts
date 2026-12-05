@@ -47,6 +47,9 @@ const pathPattern = z
   .trim()
   .regex(/^\/[a-z0-9\-/]*(\/\*)?$/i, 'A path such as /trips or /trips/* — starting with a slash.');
 
+/** How often a visitor sees it again. See `NoticeFrequency` in the schema. */
+const frequency = z.enum(['ONCE', 'SESSION', 'DAILY', 'ALWAYS']);
+
 const when = z
   .string()
   .datetime({ offset: true, message: 'That is not a date and time.' })
@@ -77,6 +80,7 @@ const announcementFields = z.object({
   linkLabel: optionalText(60),
   tone: z.enum(['GENERAL', 'OFFER', 'ADVISORY', 'FESTIVAL']).default('GENERAL'),
   dismissible: z.boolean().default(true),
+  frequency: frequency.default('ONCE'),
   ...schedule,
 });
 
@@ -98,6 +102,8 @@ const bannerFields = z.object({
   linkLabel: optionalText(40),
   secondaryHref: href,
   secondaryLabel: optionalText(40),
+  frequency: frequency.default('ONCE'),
+  delaySeconds: z.number().int().min(0).max(60).default(2),
   ...schedule,
 });
 

@@ -3,10 +3,15 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { notFound, route } from '@/lib/api/handler';
 import { publishing } from '@/server/services/catalogue';
+import { movePersonSlug, replacePersonChildren } from '@/server/services/person';
 import { revalidateFor } from '@/server/services/revalidate';
 import { personSchema } from '@/server/validators/catalogue';
 
 const patchSchema = personSchema.partial();
+
+/** An empty string from a cleared field is null; undefined leaves it alone. */
+const blankToNull = (value: string | null | undefined) =>
+  value === undefined ? undefined : value || null;
 
 export const PATCH = route<z.infer<typeof patchSchema>, { id: string }>({
   permission: 'people.write',
@@ -15,22 +20,40 @@ export const PATCH = route<z.infer<typeof patchSchema>, { id: string }>({
     const before = await db.person.findUnique({ where: { id: params.id } });
     if (!before) throw notFound('That person');
 
-    const row = await db.person.update({
-      where: { id: params.id },
-      data: {
-        name: body.name,
-        role: body.role,
-        bio: body.bio,
-        photoId: body.photoId === undefined ? undefined : body.photoId,
-        languages: body.languages,
-        socials: body.socials === undefined ? undefined : (body.socials as never),
-        sortOrder: body.sortOrder,
-        ...publishing({
-          next: body.status,
-          currentStatus: before.status,
-          currentPublishedAt: before.publishedAt,
-        }),
-      },
+    const slug = await movePersonSlug({
+      id: before.id,
+      currentSlug: before.slug,
+      currentHistory: before.slugHistory,
+      desired: body.slug?.trim() || undefined,
+    });
+
+    const row = await db.$transaction(async (tx) => {
+      const updated = await tx.person.update({
+        where: { id: params.id },
+        data: {
+          ...slug,
+          name: body.name,
+          role: body.role,
+          group: body.group,
+          summary: blankToNull(body.summary),
+          bio: body.bio,
+          photoId: body.photoId === undefined ? undefined : body.photoId,
+          hometown: blankToNull(body.hometown),
+          since: body.since,
+          languages: body.languages,
+          specialities: body.specialities,
+          showOnAbout: body.showOnAbout,
+          socials: body.socials === undefined ? undefined : (body.socials as never),
+          sortOrder: body.sortOrder,
+          ...publishing({
+            next: body.status,
+            currentStatus: before.status,
+            currentPublishedAt: before.publishedAt,
+          }),
+        },
+      });
+      await replacePersonChildren(tx, updated.id, body);
+      return updated;
     });
 
     audit({ action: 'UPDATE', entity: 'person', entityId: row.id, entityLabel: row.name });

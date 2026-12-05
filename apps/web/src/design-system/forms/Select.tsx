@@ -18,6 +18,10 @@ export function Select({ label, options = [], style, id, ...rest }: SelectProps)
 
   const s: CSSProperties = {
     width: '100%',
+    /* A select is otherwise as wide as its longest option, whatever its box. */
+    minWidth: 0,
+    maxWidth: '100%',
+    textOverflow: 'ellipsis',
     boxSizing: 'border-box',
     background: 'transparent',
     border: 0,
