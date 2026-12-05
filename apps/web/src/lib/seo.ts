@@ -41,7 +41,7 @@ export function entityMetadata(args: {
   description: string
   image: string | null
   seo: EntitySeo
-  type?: 'website' | 'article'
+  type?: 'website' | 'article' | 'profile'
   publishedTime?: string
 }): Metadata {
   const { seo } = args

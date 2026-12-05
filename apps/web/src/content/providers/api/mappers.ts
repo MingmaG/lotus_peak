@@ -818,7 +818,7 @@ export function toPersonProfile(row: ApiPersonProfile): PersonProfile {
       note: credential.note,
       image: credential.image ? toTripPhoto(credential.image) : null,
     })),
-    seo: row.seo,
+    seo: toSeo(row.seo),
   }
 }
 

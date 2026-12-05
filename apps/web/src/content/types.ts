@@ -779,5 +779,6 @@ export type Credential = {
 export type PersonProfile = Person & {
   gallery: TripPhoto[]
   credentials: Credential[]
-  seo: { title: string; description: string | null }
+  /** Their page's SEO tab. Empty fields fall back to the name and role, the summary, the portrait. */
+  seo: EntitySeo
 }

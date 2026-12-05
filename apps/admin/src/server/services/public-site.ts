@@ -1511,6 +1511,7 @@ export async function getPersonProfile(
     },
     include: {
       photo: { include: MEDIA_INCLUDE },
+      ogImage: { include: MEDIA_INCLUDE },
       gallery: { orderBy: { sortOrder: 'asc' }, include: { media: { include: MEDIA_INCLUDE } } },
       credentials: { orderBy: { sortOrder: 'asc' }, include: { image: { include: MEDIA_INCLUDE } } },
     },
@@ -1534,10 +1535,10 @@ export async function getPersonProfile(
         image: img(credential.image),
       }),
     ),
-    seo: {
-      title: `${row.name}, ${row.role}`,
-      description: row.summary ?? null,
-    },
+    /* The whole tab. What it leaves empty the site fills from the record —
+       "Name, role", the card's sentence, the portrait — as it does for every
+       other page, rather than this side deciding it once for everybody. */
+    seo: serialiseSeo(row, img(row.ogImage)),
   };
 }
 

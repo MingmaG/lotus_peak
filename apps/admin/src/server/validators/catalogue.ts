@@ -199,6 +199,8 @@ export const personSchema = z.object({
     .default([]),
   sortOrder: z.number().int().min(0).optional(),
   status: statusSchema.default('PUBLISHED'),
+  /** Their page's SEO tab. Left out, the columns are left alone. */
+  seo: seoSchema.optional(),
 });
 
 /** Reordering a whole list in one request, from a drag. */
