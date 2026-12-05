@@ -47,6 +47,11 @@ export type Trip = {
   excerpt: string
   /** See the note on `schemaJson` below. */
   schemaJson?: unknown
+  /**
+   * The journey's SEO tab. Only the full record carries it; a card, which is a
+   * summary widened into a `Trip`, has nothing to say about its own metadata.
+   */
+  seo?: EntitySeo
   type: TripType
   order: number
   /** Ordered destination names: "Paro · Bumthang · Trongsa". */
@@ -438,7 +443,12 @@ export type SiteSettings = {
   captchaSiteKey: string | null
   pledge: { percent: number; beneficiary: string }
   sdfPerNightUsd: number
-  defaultSeo: { title: string; description: string }
+  /**
+   * Company settings → SEO. `titleTemplate` wraps every page's own title
+   * (`%s · Lotus Peak`); `ogImage` is the sharing picture of a page that has
+   * none of its own.
+   */
+  defaultSeo: { title: string; titleTemplate: string; description: string; ogImage: string | null }
   /** Live and upcoming, in the office's order. See `lib/notices.ts` for when each shows. */
   announcements: Announcement[]
   banners: Banner[]
@@ -724,12 +734,7 @@ export type SitePage = {
  * only thing this side asserts about it is that `pageGraph` will refuse
  * anything that is not an object before it reaches a `<script>`.
  */
-  seo: {
-    title: string | null
-    description: string | null
-    noIndex: boolean
-    schemaJson?: unknown
-  }
+  seo: EntitySeo
 }
 
 export type PersonGroup = 'FOUNDER' | 'LEADERSHIP' | 'GUIDE' | 'TEAM'
@@ -774,5 +779,6 @@ export type Credential = {
 export type PersonProfile = Person & {
   gallery: TripPhoto[]
   credentials: Credential[]
-  seo: { title: string; description: string | null }
+  /** Their page's SEO tab. Empty fields fall back to the name and role, the summary, the portrait. */
+  seo: EntitySeo
 }

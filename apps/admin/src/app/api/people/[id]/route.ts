@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { db } from '@/lib/db';
 import { notFound, route } from '@/lib/api/handler';
-import { publishing } from '@/server/services/catalogue';
+import { publishing, seoColumns } from '@/server/services/catalogue';
 import { movePersonSlug, replacePersonChildren } from '@/server/services/person';
 import { revalidateFor } from '@/server/services/revalidate';
 import { personSchema } from '@/server/validators/catalogue';
@@ -45,6 +45,7 @@ export const PATCH = route<z.infer<typeof patchSchema>, { id: string }>({
           showOnAbout: body.showOnAbout,
           socials: body.socials === undefined ? undefined : (body.socials as never),
           sortOrder: body.sortOrder,
+          ...seoColumns(body.seo),
           ...publishing({
             next: body.status,
             currentStatus: before.status,

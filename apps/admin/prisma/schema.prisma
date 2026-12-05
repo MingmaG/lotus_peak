@@ -590,6 +590,7 @@ model Media {
   postOgImages       Post[]              @relation("PostOgImage")
   pageHeroes         Page[]              @relation("PageHero")
   pageOgImages       Page[]              @relation("PageOgImage")
+  personOgImages     Person[]            @relation("PersonOgImage")
   personPhotos       Person[]
   personGallery      PersonGalleryItem[]
   personCredentials  PersonCredential[]  @relation("PersonCredentialImage")
@@ -1457,6 +1458,26 @@ model Person {
 
   gallery     PersonGalleryItem[]
   credentials PersonCredential[]
+
+  // --- SEO ---
+  // The same columns as every other addressable model; see the note on Trip.
+  // Empty fields fall back on the site: the title to "Name, role", the
+  // description to the card's sentence, the sharing picture to the portrait.
+  metaTitle         String?
+  metaDescription   String?
+  canonicalUrl      String?
+  noIndex           Boolean  @default(false)
+  noFollow          Boolean  @default(false)
+  ogTitle           String?
+  ogDescription     String?
+  ogImageId         String?
+  ogImage           Media?   @relation("PersonOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
+  twitterCard       String   @default("summary_large_image")
+  keywords          String[] @default([])
+  focusKeyword      String?
+  schemaJson        Json?
+  sitemapPriority   Float    @default(0.5)
+  sitemapChangeFreq String   @default("monthly")
 
   sortOrder   Int           @default(0)
   status      ContentStatus @default(PUBLISHED)

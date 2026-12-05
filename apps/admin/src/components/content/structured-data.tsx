@@ -36,7 +36,7 @@ const ALWAYS: [string, string][] = [
   ['BreadcrumbList', 'Where it sits, which is what a search result shows above the title.'],
 ];
 
-export type StructuredDataKind = 'trip' | 'post' | 'page' | 'destination' | 'culture';
+export type StructuredDataKind = 'trip' | 'post' | 'page' | 'destination' | 'culture' | 'person';
 
 const ENTITY: Record<StructuredDataKind, [string, string][]> = {
   trip: [
@@ -56,6 +56,7 @@ const ENTITY: Record<StructuredDataKind, [string, string][]> = {
     ],
   ],
   culture: [['Article', 'The piece, and the places it can be seen.']],
+  person: [['Person', 'Their name, role, portrait and where they work, as the company’s employee.']],
   page: [],
 };
 

@@ -1180,7 +1180,11 @@ export interface ApiCredential {
 export interface ApiPersonProfile extends ApiPerson {
   gallery: ApiImage[];
   credentials: ApiCredential[];
-  seo: { title: string; description: string | null };
+  /**
+   * Their page's SEO tab. Empty fields fall back on the site: the title to
+   * "Name, role", the description to `summary`, the picture to `photo`.
+   */
+  seo: ApiSeo;
 }
 
 /* -------------------------------------------------------------------------- */

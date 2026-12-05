@@ -19,6 +19,27 @@ import { BandLink, PaperInquiry } from "@/sections/shared/BandCta";
 import { Section } from "@/sections/shared/Section";
 import { JsonLd } from "@/seo/JsonLd";
 import { graphForPage } from "@/seo/graph";
+import { pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
+
+/**
+ * The home page's metadata, from its row in Pages like every other page.
+ *
+ * Its title is absolute: the template would otherwise make "Lotus Peak ·
+ * Lotus Peak" of it. Its sharing picture, until the page's SEO tab names one,
+ * is the company's (Company → SEO) — the one picture the office chose to
+ * stand for the whole site — and only then the photograph it shipped with.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+    const settings = await getContent().settings.get();
+    const metadata = await pageMetadata("/", {
+        title: settings.defaultSeo.title,
+        description: settings.defaultSeo.description,
+        image: settings.defaultSeo.ogImage ?? IMG.taktshang,
+        preferShipped: true,
+    });
+    return { ...metadata, title: { absolute: String(metadata.title) } };
+}
 
 export default async function HomePage() {
     const content = getContent();
