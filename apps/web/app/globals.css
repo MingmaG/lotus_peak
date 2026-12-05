@@ -1854,3 +1854,117 @@ a.lp-team-photo:hover img { transform: scale(1.03) }
 .lp-included-mark{margin-top:.3em;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lp-included[data-mark="yes"] .lp-included-mark{stroke:var(--mark-yes)}
 .lp-included[data-mark="no"] .lp-included-mark{stroke:var(--mark-no)}
+
+/* ---------------------------------------------------------------------------
+   The upcoming-trips strip (DeparturesStrip.tsx)
+
+   One line, always. The window is exactly one line tall with its overflow
+   hidden, which is also what the slides move through; the journey's name is
+   what yields to an ellipsis, and on a phone the price goes first.
+   --------------------------------------------------------------------------- */
+.lp-strip {
+  --strip-bg-c: var(--strip-bg, var(--strip-default-bg));
+  --strip-fg-c: var(--strip-fg, var(--strip-default-fg));
+  --strip-accent-c: var(--strip-accent, var(--strip-default-accent));
+  position: relative;
+  z-index: 52;
+  background: var(--strip-bg-c);
+  color: var(--strip-fg-c);
+  font-family: var(--font-sans-body);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+.lp-strip-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-1) var(--gutter);
+}
+.lp-strip-chip {
+  flex: none;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--strip-accent-c);
+  color: var(--strip-bg-c);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lp-strip-window {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+}
+.lp-strip-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.lp-strip-slide:hover .lp-strip-title,
+a.lp-strip-slide:focus-visible .lp-strip-title { text-decoration: underline; text-underline-offset: 3px }
+a.lp-strip-slide:focus-visible { outline: 2px solid var(--strip-accent-c); outline-offset: 2px }
+.lp-strip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-medium);
+}
+.lp-strip-dates,
+.lp-strip-price { flex: none; opacity: .86 }
+.lp-strip-dates::before,
+.lp-strip-price::before { content: '·'; margin-right: var(--space-2); opacity: .6 }
+.lp-strip-in { animation: lp-strip-in var(--dur-turn) var(--ease-breath) both }
+.lp-strip-out { animation: lp-strip-out var(--dur-turn) var(--ease-breath) both }
+@keyframes lp-strip-in { from { transform: translateY(100%); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes lp-strip-out { from { transform: none; opacity: 1 } to { transform: translateY(-100%); opacity: 0 } }
+.lp-strip-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--strip-accent-c);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lp-strip-link svg { transition: transform var(--dur-slow) var(--ease-settle) }
+.lp-strip-link:hover svg,
+.lp-strip-link:focus-visible svg { transform: translateX(3px) }
+.lp-strip-link:focus-visible { outline: 2px solid var(--strip-accent-c); outline-offset: 2px }
+@media (prefers-reduced-motion: reduce) {
+  .lp-strip-in,
+  .lp-strip-out { animation: none }
+  .lp-strip-out { display: none }
+}
+@media (max-width: 720px) {
+  .lp-strip { font-size: var(--text-micro) }
+  .lp-strip-inner { gap: var(--space-2); padding: var(--space-1) var(--space-3) }
+  .lp-strip-chip { padding: 0 var(--space-2); letter-spacing: .04em }
+  .lp-strip-price { display: none }
+  /* "All dates" becomes its arrow: the departure itself already links to
+     the same page, and the words cost the journey's name most of its room. */
+  .lp-strip-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .lp-strip-link { padding: var(--space-1) }
+  .lp-strip-link svg { width: 14px; height: 10px }
+}
+@media (max-width: 340px) {
+  /* The smallest phones keep the journey and its dates; the label goes. */
+  .lp-strip-chip { display: none }
+}
+/* Where the strip sends somebody: below the sticky navigation, not under it. */
+.lp-journey-anchor { scroll-margin-top: calc(var(--nav-h, 88px) + var(--space-4)) }

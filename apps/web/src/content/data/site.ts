@@ -447,5 +447,13 @@ export const SETTINGS: SiteSettings = {
   banners: [],
   upcomingDepartures: [],
   departuresPopup: { frequency: 'once', delaySeconds: 3 },
+  /* The fixture has no departures, so the strip has nothing to say. */
+  departuresStrip: {
+    enabled: false,
+    label: 'Upcoming trips',
+    linkLabel: 'All dates',
+    colours: { background: null, text: null, accent: null },
+    departures: [],
+  },
   motion: { revealSeconds: 0.9, staggerPercent: 50, glideSeconds: 1.6 },
 }

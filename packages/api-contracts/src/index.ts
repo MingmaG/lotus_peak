@@ -367,6 +367,8 @@ export interface ApiSite {
   upcomingDepartures: ApiUpcomingDeparture[];
   /** The departures pop-up's timing, from the panel's Departures screen. */
   departuresPopup: ApiPopupTiming;
+  /** The thin upcoming-trips strip above every page, from the Departures screen. */
+  departuresStrip: ApiDeparturesStrip;
   /** How quickly the site moves, from the panel's Settings → Motion. */
   motion: ApiMotion;
 }
@@ -425,6 +427,27 @@ export type ApiNoticeTone = 'general' | 'offer' | 'advisory' | 'festival';
 export type ApiNoticeFrequency = 'once' | 'session' | 'daily' | 'always';
 
 /** When a pop-up opens and how often it comes back. */
+/** Each null is the design's own colour for that part of the strip. `#rrggbb` otherwise. */
+export interface ApiStripColours {
+  background: string | null;
+  text: string | null;
+  /** The label chip and the link. */
+  accent: string | null;
+}
+
+export interface ApiDeparturesStrip {
+  /** Off draws nothing; so does on with no departures. */
+  enabled: boolean;
+  label: string;
+  linkLabel: string;
+  colours: ApiStripColours;
+  /**
+   * What it takes turns showing, soonest first: the pop-up's departures or
+   * every upcoming one, as the office chose. Empty when it is off.
+   */
+  departures: ApiUpcomingDeparture[];
+}
+
 export interface ApiPopupTiming {
   frequency: ApiNoticeFrequency;
   /** Seconds after the page began to load. 0 is as soon as it can. */
