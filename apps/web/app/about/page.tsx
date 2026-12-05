@@ -6,7 +6,7 @@ import { Button, Divider, Eyebrow, Reflection, WindowFrame } from '@/design-syst
 import { Prose } from '@/components/site/Prose'
 import { getContent } from '@/content'
 import { figurePairsFrom, pointsFrom } from '@/content/page-copy'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { IMG, altFor } from '@/lib/assets'
 import { Reveal } from '@/motion'
 import { KeraRule, Section } from '@/sections/shared/Section'
@@ -25,16 +25,13 @@ import { Team } from '@/sections/about/Team'
 export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/about')
-  return {
-    title: page?.seo.title ?? 'About',
+  return pageMetadata('/about', {
+    title: 'About',
     description:
-      page?.seo.description ??
-      page?.lead ??
       'Lotus Peak is a Bhutanese tour company running small-group journeys built around meditation, pilgrimage, the living arts and time with local teachers.',
-    openGraph: { images: ogImage(IMG.taktshang) },
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.taktshang,
+  })
 }
 
 export default async function AboutPage() {

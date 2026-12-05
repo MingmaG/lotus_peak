@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import type { CSSProperties, ReactNode } from 'react'
 import { Divider, Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { IMG } from '@/lib/assets'
 import { whatsappHref } from '@/lib/whatsapp'
 import { Reveal } from '@/motion'
@@ -19,14 +19,15 @@ import { EnquiryForm } from '@/sections/shared/EnquiryForm'
  */
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getContent().settings.get()
-  return {
+  return pageMetadata('/contact', {
     title: 'Contact',
     description:
       'Tell us what you are hoping for. A festival, a long walk, some days of silence. ' +
       `Write to ${settings.contact.email}, call ${settings.contact.phone}, or use the form — ` +
       `we reply ${settings.contact.replyPromise.toLowerCase()}.`,
-    openGraph: { images: ogImage(IMG.dzong) },
-  }
+    image: IMG.dzong,
+    preferShipped: true,
+  })
 }
 
 const LINK: CSSProperties = { color: 'inherit', textDecorationColor: 'var(--gold)', textUnderlineOffset: 4 }

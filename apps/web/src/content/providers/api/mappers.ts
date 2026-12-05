@@ -210,6 +210,7 @@ const NO_SECTIONS: TripSections = {
 export function toTrip(row: ApiTrip): Trip {
   return {
     schemaJson: row.seo?.schemaJson ?? undefined,
+    seo: toSeo(row.seo),
     priceCurrency: row.priceCurrency,
     priceNote: row.priceNote ? renderStoredRichText(row.priceNote) : null,
     pricingTiers: row.pricingTiers,
@@ -549,7 +550,9 @@ export function toSettings(site: ApiSite): SiteSettings {
     sdfPerNightUsd: site.sdfPerNightUsd,
     defaultSeo: {
       title: site.defaultSeo.defaultTitle,
+      titleTemplate: site.defaultSeo.titleTemplate,
       description: site.defaultSeo.description,
+      ogImage: site.defaultSeo.ogImage ? imagePath(site.defaultSeo.ogImage) : null,
     },
     announcements: site.announcements.map(toAnnouncement).filter((row) => row.message),
     banners: site.banners.map(toBanner),
@@ -675,12 +678,7 @@ export function toPage(row: ApiPage): SitePage {
     heroImage: row.heroImage ? imagePath(row.heroImage) : null,
     heroAlt: row.heroImage?.alt,
     bands: row.sections.map(toBand).filter((band): band is PageBand => band !== null),
-    seo: {
-      title: row.seo.metaTitle,
-      description: row.seo.metaDescription,
-      noIndex: row.seo.noIndex,
-      schemaJson: row.seo.schemaJson ?? undefined,
-    },
+    seo: toSeo(row.seo),
   }
 }
 

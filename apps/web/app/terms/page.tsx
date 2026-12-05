@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getContent } from '@/content'
 import { IMG } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { InfoPage } from '@/sections/shared/InfoPage'
 
 /**
@@ -23,13 +23,11 @@ import { InfoPage } from '@/sections/shared/InfoPage'
 export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/terms')
-  return {
-    title: page?.seo.title ?? page?.title ?? 'Terms & conditions',
-    description: page?.seo.description ?? page?.lead ?? undefined,
-    openGraph: { images: ogImage(IMG.dzong) },
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/terms', {
+    title: 'Terms & conditions',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.dzong,
+  })
 }
 
 export default async function TermsPage() {

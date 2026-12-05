@@ -25,7 +25,7 @@ import {
 } from './file-sections'
 import { TRAIL, TRIPS, type TripRecord } from '../data/trips'
 import type { ContentRepository, EnquiryInput } from '../repository'
-import type { Activity, GalleryImage, PageBand, Season, SitePage, Trip } from '../types'
+import type { Activity, EntitySeo, GalleryImage, PageBand, Season, SitePage, Trip } from '../types'
 
 const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order
 
@@ -232,7 +232,7 @@ function fileSite(): ApiSite {
     pledge: { percent: s.pledge.percent, beneficiary: s.pledge.beneficiary, note: null },
     sdfPerNightUsd: s.sdfPerNightUsd,
     defaultSeo: {
-      titleTemplate: '%s — Lotus Peak',
+      titleTemplate: s.defaultSeo.titleTemplate,
       defaultTitle: s.defaultSeo.title,
       description: s.defaultSeo.description,
       ogImage: null,
@@ -464,7 +464,19 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-const FILE_SEO_META = { title: null, description: null, noIndex: false }
+/** A page with nothing set on its SEO tab: every field falls back. */
+const FILE_SEO_META: EntitySeo = {
+  title: null,
+  description: null,
+  canonical: null,
+  noIndex: false,
+  noFollow: false,
+  ogTitle: null,
+  ogDescription: null,
+  ogImage: null,
+  keywords: [],
+  updatedAt: null,
+}
 
 const FILE_PAGES_CONTENT: Record<string, SitePage> = {
   '/': {

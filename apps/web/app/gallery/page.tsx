@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
 import { IMG, altFor } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { Reveal } from '@/motion'
 
 /**
@@ -17,20 +17,13 @@ import { Reveal } from '@/motion'
  * override falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/gallery')
-  const shipped: Metadata = {
-  title: 'Gallery',
-  description:
-    'Photographs from our journeys: tshechu in the dzong courtyards, the valleys, the monasteries, and the ordinary afternoons in between.',
-  openGraph: { images: ogImage(IMG.chamMaskedDance) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/gallery', {
+    title: 'Gallery',
+    description:
+      'Photographs from our journeys: tshechu in the dzong courtyards, the valleys, the monasteries, and the ordinary afternoons in between.',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.chamMaskedDance,
+  })
 }
 
 export default async function GalleryPage() {

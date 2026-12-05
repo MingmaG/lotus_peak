@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { Badge, Button, Divider, Eyebrow, Reflection, SiteIcon, Tooltip } from '@/design-system'
 import { getContent } from '@/content'
 import { fmt, type TripPhoto } from '@/content/types'
-import { ogImage } from '@/lib/seo'
+import { NO_SEO, entityMetadata } from '@/lib/seo'
 import { whatsappHref } from '@/lib/whatsapp'
 import { Reveal } from '@/motion'
 import { BandLink } from '@/sections/shared/BandCta'
@@ -31,11 +31,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const trip = await getContent().trips.bySlug(slug)
   if (!trip) return {}
-  return {
+  /* The journey's SEO tab, through the same resolver as every other page.
+     This page once wrote its own title and photograph and ignored the tab
+     entirely: the sharing picture, the meta title and description, the
+     canonical and `noindex` were saved in the panel and changed nothing. */
+  return entityMetadata({
+    path: `/trips/${trip.slug}`,
     title: trip.title,
     description: trip.excerpt,
-    openGraph: { title: trip.title, description: trip.excerpt, images: ogImage(trip.heroImage) },
-  }
+    image: trip.heroImage,
+    seo: trip.seo ?? NO_SEO,
+  })
 }
 
 /**

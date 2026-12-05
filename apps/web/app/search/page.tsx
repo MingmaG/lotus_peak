@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { Eyebrow } from '@/design-system'
@@ -25,13 +26,13 @@ import { graphForPage } from '@/seo/graph'
 export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/search')
-  return {
-    title: page?.seo.title ?? page?.title ?? 'Search',
-    description: page?.seo.description ?? page?.lead ?? 'Search journeys, places, culture and the journal.',
-    alternates: { canonical: '/search' },
-    robots: { index: false, follow: true },
-  }
+  const metadata = await pageMetadata('/search', {
+    title: 'Search',
+    description: 'Search journeys, places, culture and the journal.',
+  })
+  /* Never indexed, whatever the tab says: a results page with no query is
+     thin, and one with a query is an infinite set of URLs. */
+  return { ...metadata, robots: { index: false, follow: true } }
 }
 
 export default async function SearchPage() {

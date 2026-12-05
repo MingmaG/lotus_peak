@@ -6,7 +6,7 @@ import { Eyebrow, SiteIcon } from '@/design-system'
 import { getContent } from '@/content'
 import { fmt } from '@/content/types'
 import { IMG } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { Parallax, Reveal } from '@/motion'
 import { BandInquiry } from '@/sections/shared/BandCta'
 
@@ -19,20 +19,13 @@ import { BandInquiry } from '@/sections/shared/BandCta'
  * override falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/activities')
-  const shipped: Metadata = {
-  title: 'What you can do',
-  description:
-    'Cultural and historical, mindfulness and retreat, nature and walking — the three kinds of day our journeys are built from, and which journeys carry them.',
-  openGraph: { images: ogImage(IMG.meditation) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/activities', {
+    title: 'What you can do',
+    description:
+      'Cultural and historical, mindfulness and retreat, nature and walking — the three kinds of day our journeys are built from, and which journeys carry them.',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.meditation,
+  })
 }
 
 export default async function ActivitiesPage() {
