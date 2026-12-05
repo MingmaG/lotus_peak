@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { db } from '@/lib/db';
 import { route } from '@/lib/api/handler';
-import { publishing, reorder } from '@/server/services/catalogue';
+import { publishing, reorder, seoColumns } from '@/server/services/catalogue';
 import { MEDIA_THUMB } from '@/server/services/resource';
 import { serialiseMediaRow } from '@/server/services/media-serialise';
 import { revalidateFor } from '@/server/services/revalidate';
@@ -21,6 +21,7 @@ export const GET = route({
       orderBy: [{ group: 'asc' }, { sortOrder: 'asc' }],
       include: {
         photo: MEDIA_THUMB,
+        ogImage: MEDIA_THUMB,
         gallery: { ...PERSON_EDITOR_INCLUDE.gallery, include: { media: MEDIA_THUMB } },
         credentials: { ...PERSON_EDITOR_INCLUDE.credentials, include: { image: MEDIA_THUMB } },
       },
@@ -29,6 +30,7 @@ export const GET = route({
       items: rows.map((row) => ({
         ...row,
         photo: row.photo ? serialiseMediaRow(row.photo) : null,
+        ogImage: row.ogImage ? serialiseMediaRow(row.ogImage) : null,
         gallery: row.gallery.map((item) => serialiseMediaRow(item.media)),
         credentials: row.credentials.map((credential) => ({
           ...credential,
@@ -63,6 +65,7 @@ export const POST = route<z.infer<typeof personSchema>>({
           showOnAbout: body.showOnAbout,
           socials: body.socials as never,
           sortOrder,
+          ...seoColumns(body.seo),
           ...publishing({ next: body.status, currentStatus: 'DRAFT', currentPublishedAt: null }),
         },
       });

@@ -12,14 +12,21 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getContent().settings.get()
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: settings.defaultSeo.title, template: '%s — Lotus Peak' },
+    /* Company → SEO. A template without `%s` would print the same title on
+       every page, so it is ignored rather than obeyed. */
+    title: {
+      default: settings.defaultSeo.title,
+      template: settings.defaultSeo.titleTemplate.includes('%s') ? settings.defaultSeo.titleTemplate : '%s · Lotus Peak',
+    },
     description: settings.defaultSeo.description,
     openGraph: {
       type: 'website',
       siteName: settings.brand,
       title: settings.defaultSeo.title,
       description: settings.defaultSeo.description,
-      images: ogImage(IMG.taktshang),
+      images: settings.defaultSeo.ogImage
+        ? (ogImage(settings.defaultSeo.ogImage) ?? [{ url: settings.defaultSeo.ogImage }])
+        : ogImage(IMG.taktshang),
     },
     twitter: { card: 'summary_large_image' },
   }

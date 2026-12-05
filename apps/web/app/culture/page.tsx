@@ -4,7 +4,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Button, SiteIcon } from '@/design-system'
 import { getContent } from '@/content'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { IMG, altFor } from '@/lib/assets'
 import { Parallax, Reveal } from '@/motion'
 import { BandLink } from '@/sections/shared/BandCta'
@@ -19,21 +19,13 @@ import { CoverImage, PageHeader } from '@/sections/shared/Cover'
  * override falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/culture')
-  const shipped: Metadata = {
-  title: 'Culture',
-  description:
-    'Tshechu, dzongs, textiles, Jomzo and the thirteen arts, Gross National Happiness, kira and gho, archery, and what is on the table. What you will see on a journey with us, and what it means.',
-  alternates: { canonical: '/culture' },
-  openGraph: { images: ogImage(IMG.tshechu) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/culture', {
+    title: 'Culture',
+    description:
+      'Tshechu, dzongs, textiles, Jomzo and the thirteen arts, Gross National Happiness, kira and gho, archery, and what is on the table. What you will see on a journey with us, and what it means.',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.tshechu,
+  })
 }
 
 export default async function CulturePage() {

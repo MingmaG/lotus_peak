@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiDelete, apiPatch, apiPost } from '@/lib/api-client';
+import { apiDelete, apiPatch, apiPost, sessionFetch } from '@/lib/api-client';
 
 interface Row {
   id: string;
@@ -48,7 +48,7 @@ export function GalleryScreen({ canWrite, canDelete }: { canWrite: boolean; canD
 
   const { data, isLoading } = useQuery<{ items: Row[] }>({
     queryKey: ['gallery'],
-    queryFn: () => fetch('/api/gallery').then((response) => response.json()),
+    queryFn: () => sessionFetch('/api/gallery').then((response) => response.json()),
   });
 
   const items = data?.items ?? [];

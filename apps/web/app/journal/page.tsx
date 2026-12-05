@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { getContent } from '@/content'
 import { IMG } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { JournalIndex } from '@/sections/journal/JournalIndex'
 import { JsonLd } from '@/seo/JsonLd'
 import { graphForIndex } from '@/seo/graph'
@@ -12,17 +12,13 @@ import { graphForIndex } from '@/seo/graph'
  * What the row does not say falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/journal')
-  return {
-    title: page?.seo.title ?? page?.title ?? 'Journal',
+  return pageMetadata('/journal', {
+    title: 'Journal',
     description:
-      page?.seo.description ??
-      page?.lead ??
       'Journeys, travel guides, experiences and stories from Bhutan.',
-    alternates: { canonical: '/journal' },
-    openGraph: { images: ogImage(IMG.thimphuDzong) },
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.thimphuDzong,
+  })
 }
 
 export default async function JournalPage() {

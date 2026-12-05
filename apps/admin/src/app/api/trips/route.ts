@@ -3,8 +3,10 @@ import { z } from 'zod';
 
 import { db } from '@/lib/db';
 import { listQuery, paginated, route } from '@/lib/api/handler';
+import { reorder } from '@/server/services/catalogue';
 import { createTrip } from '@/server/services/trip';
 import { revalidateFor } from '@/server/services/revalidate';
+import { reorderSchema } from '@/server/validators/catalogue';
 import { tripPatchSchema } from '@/server/validators/trip';
 
 export const GET = route({
@@ -95,5 +97,25 @@ export const POST = route<z.infer<typeof createSchema>>({
     if (trip.status === 'PUBLISHED') void revalidateFor('trip', [`/trips/${trip.slug}`]);
 
     return { trip };
+  },
+});
+
+/**
+ * The order journeys are listed in, everywhere on the site that lists them —
+ * the homepage, All trips, a destination's journeys.
+ *
+ * The whole list in its new order, rather than one row's number: see
+ * `reorder`. Drafts are in it too, so a journey keeps its place on the day it
+ * is published.
+ */
+export const PATCH = route<z.infer<typeof reorderSchema>>({
+  permission: 'trips.write',
+  schema: reorderSchema,
+  handler: async ({ body, audit }) => {
+    await reorder('trip', body.ids);
+    audit({ action: 'UPDATE', entity: 'trip', entityLabel: 'order' });
+    /* A save must never fail on the website restarting (CLAUDE.md §5). */
+    void revalidateFor('trip');
+    return null;
   },
 });

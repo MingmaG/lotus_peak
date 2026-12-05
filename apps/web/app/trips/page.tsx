@@ -3,7 +3,7 @@ import { TripCard } from '@/sections/shared/TripCard'
 import { Suspense } from 'react'
 import { Button, Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { IMG } from '@/lib/assets'
 import { Reveal } from '@/motion'
 import { TripFilter } from '@/sections/trips/TripFilter'
@@ -19,20 +19,13 @@ import { graphForTripIndex } from '@/seo/graph'
  * override falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/trips')
-  const shipped: Metadata = {
-  title: 'Our trips',
-  description:
-    'Five journeys through Bhutan: mindfulness, meditation, two around a festival, and the Jomolhari trek. Prices include all permits, meals, accommodation, the Sustainable Development Fee and a guide throughout.',
-  openGraph: { images: ogImage(IMG.hike) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/trips', {
+    title: 'Our trips',
+    description:
+      'Five journeys through Bhutan: mindfulness, meditation, two around a festival, and the Jomolhari trek. Prices include all permits, meals, accommodation, the Sustainable Development Fee and a guide throughout.',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.hike,
+  })
 }
 
 /**

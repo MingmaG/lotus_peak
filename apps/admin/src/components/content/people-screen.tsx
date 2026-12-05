@@ -4,6 +4,7 @@ import * as React from 'react';
 import { ImagePlus } from 'lucide-react';
 
 import { CatalogueScreen } from './catalogue';
+import { SeoPanel, type SeoValue } from './seo-panel';
 import { StatusSelect } from './icon-select';
 import { MediaMultiPicker, MediaPicker, type PickedMedia } from '@/components/media/media-picker';
 import { Field, Section } from '@/components/shared/editor-shell';
@@ -65,6 +66,7 @@ interface Row {
   gallery: PickedMedia[];
   credentials: CredentialRow[];
   status: 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED';
+  ogImage: PickedMedia | null;
   [key: string]: unknown;
 }
 
@@ -95,7 +97,48 @@ interface Form {
   gallery: PickedMedia[];
   credentials: CredentialForm[];
   status: string;
+  seo: SeoValue;
+  ogImage: PickedMedia | null;
   isNew: boolean;
+}
+
+/** A new person's SEO tab: nothing overridden, so every field falls back. */
+const EMPTY_SEO: SeoValue = {
+  metaTitle: null,
+  metaDescription: null,
+  canonicalUrl: null,
+  noIndex: false,
+  noFollow: false,
+  ogTitle: null,
+  ogDescription: null,
+  ogImageId: null,
+  twitterCard: 'summary_large_image',
+  keywords: [],
+  focusKeyword: null,
+  schemaJson: null,
+  sitemapPriority: 0.5,
+  sitemapChangeFreq: 'monthly',
+};
+
+/** The SEO columns of a row, which `GET /api/people` returns as they are. */
+function seoOf(row: Row): SeoValue {
+  const value = (key: keyof SeoValue) => (row[key] ?? EMPTY_SEO[key]) as never;
+  return {
+    metaTitle: value('metaTitle'),
+    metaDescription: value('metaDescription'),
+    canonicalUrl: value('canonicalUrl'),
+    noIndex: value('noIndex'),
+    noFollow: value('noFollow'),
+    ogTitle: value('ogTitle'),
+    ogDescription: value('ogDescription'),
+    ogImageId: value('ogImageId'),
+    twitterCard: row.twitterCard === 'summary' ? 'summary' : 'summary_large_image',
+    keywords: value('keywords'),
+    focusKeyword: value('focusKeyword'),
+    schemaJson: value('schemaJson'),
+    sitemapPriority: value('sitemapPriority'),
+    sitemapChangeFreq: value('sitemapChangeFreq'),
+  };
 }
 
 const groupLabel = (group: Group) => GROUPS.find((entry) => entry.value === group)?.label ?? group;
@@ -107,9 +150,12 @@ export function PeopleScreen({
   canWrite,
   canDelete,
   editId,
+  siteUrl = '',
 }: {
   canWrite: boolean;
   canDelete: boolean;
+  /** The public site's origin, for the SEO tab's address and preview. */
+  siteUrl?: string;
   /** Undefined draws the list; a string or null draws the editor. */
   editId?: string | null;
 }) {
@@ -150,6 +196,8 @@ export function PeopleScreen({
         gallery: [],
         credentials: [],
         status: 'PUBLISHED',
+        seo: EMPTY_SEO,
+        ogImage: null,
         isNew: true,
       })}
       toForm={(row) => ({
@@ -176,6 +224,8 @@ export function PeopleScreen({
           image: credential.image,
         })),
         status: row.status,
+        seo: seoOf(row),
+        ogImage: row.ogImage ?? null,
         isNew: false,
       })}
       toBody={(form) => ({
@@ -208,6 +258,7 @@ export function PeopleScreen({
             imageId: credential.image?.id ?? null,
           })),
         status: form.status,
+        seo: { ...form.seo, ogImageId: form.ogImage?.id ?? null },
       })}
       renderForm={(form, set) => (
         <>
@@ -323,6 +374,20 @@ export function PeopleScreen({
               <StatusSelect value={form.status} onChange={(status) => set({ status })} />
             </Field>
           </Section>
+
+          {/* Their own page's search and sharing, like every other page's. */}
+          <SeoPanel
+            kind="person"
+            value={form.seo}
+            onChange={(patch) => set({ seo: { ...form.seo, ...patch } })}
+            inherited={{
+              title: [form.name, form.role].filter(Boolean).join(', '),
+              description: form.summary || form.role,
+            }}
+            ogImage={form.ogImage}
+            onOgImage={(ogImage) => set({ ogImage })}
+            url={`${siteUrl}${personPath(form.slug || '…')}`}
+          />
         </>
       )}
     />

@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { apiPatch } from '@/lib/api-client';
+import { apiPatch, sessionFetch } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
 
 interface User {
@@ -38,7 +38,7 @@ export function UsersScreen({
 
   const { data, isLoading } = useQuery<{ users: User[] }>({
     queryKey: ['users'],
-    queryFn: () => fetch('/api/users').then((response) => response.json()),
+    queryFn: () => sessionFetch('/api/users').then((response) => response.json()),
   });
 
   const patch = useMutation({

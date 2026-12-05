@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiPatch } from '@/lib/api-client';
+import { apiPatch, sessionFetch } from '@/lib/api-client';
 
 interface Season {
   id: string;
@@ -36,7 +36,7 @@ export function SeasonsScreen({ canWrite }: { canWrite: boolean }) {
 
   const { data, isLoading } = useQuery<{ items: Season[] }>({
     queryKey: ['seasons'],
-    queryFn: () => fetch('/api/seasons').then((response) => response.json()),
+    queryFn: () => sessionFetch('/api/seasons').then((response) => response.json()),
   });
 
   const save = useMutation({

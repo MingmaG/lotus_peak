@@ -6,7 +6,7 @@ import { Button, Eyebrow, SiteIcon } from '@/design-system'
 import { getContent } from '@/content'
 import { fmt } from '@/content/types'
 import { IMG, altFor } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { Parallax, Reveal } from '@/motion'
 import { BandLink } from '@/sections/shared/BandCta'
 import { CoverImage, PageHeader } from '@/sections/shared/Cover'
@@ -20,21 +20,13 @@ import { CoverImage, PageHeader } from '@/sections/shared/Cover'
  * override falls back to what this page shipped with.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/destinations')
-  const shipped: Metadata = {
-  title: 'Where we go',
-  description:
-    'Paro, Thimphu, Punakha, Bumthang, Trongsa and Phobjikha: the six valleys our journeys move through, and the places in each of them.',
-  alternates: { canonical: '/destinations' },
-  openGraph: { images: ogImage(IMG.paroDzong) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+  return pageMetadata('/destinations', {
+    title: 'Where we go',
+    description:
+      'Paro, Thimphu, Punakha, Bumthang, Trongsa and Phobjikha: the six valleys our journeys move through, and the places in each of them.',
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.paroDzong,
+  })
 }
 
 export default async function DestinationsPage() {

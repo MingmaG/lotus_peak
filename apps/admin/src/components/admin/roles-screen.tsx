@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiDelete } from '@/lib/api-client';
+import { apiDelete, sessionFetch } from '@/lib/api-client';
 import { RESOURCES, RESOURCE_META, can } from '@/lib/auth/permissions';
 
 interface Role {
@@ -42,7 +42,7 @@ export function RolesScreen({ canManage }: { canManage: boolean }) {
 
   const { data, isLoading } = useQuery<{ roles: Role[] }>({
     queryKey: ['roles'],
-    queryFn: () => fetch('/api/roles').then((response) => response.json()),
+    queryFn: () => sessionFetch('/api/roles').then((response) => response.json()),
   });
 
   const done = (message: string) => {

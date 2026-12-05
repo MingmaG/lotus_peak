@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Eyebrow } from '@/design-system'
 import { getContent } from '@/content'
 import { IMG } from '@/lib/assets'
-import { ogImage } from '@/lib/seo'
+import { pageMetadata } from '@/lib/seo'
 import { Reveal } from '@/motion'
 import { DeparturesByJourney } from '@/sections/shared/DeparturesByJourney'
 import { InquiryButton } from '@/sections/shared/InquiryButton'
@@ -15,20 +15,13 @@ import { graphForIndex } from '@/seo/graph'
  * arrangement as every other index on the site.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContent().pages.byPath('/upcoming-trips')
-  const shipped: Metadata = {
+  return pageMetadata('/upcoming-trips', {
     title: 'Upcoming trips',
     description:
       'Small-group journeys through Bhutan on dates already set, each with the guide who leads it. Register for a place, or tell us when you would like to come.',
-    openGraph: { images: ogImage(IMG.hike) },
-  }
-
-  return {
-    ...shipped,
-    title: page?.seo.title ?? page?.title ?? shipped.title,
-    description: page?.seo.description ?? page?.lead ?? shipped.description,
-    robots: { index: !page?.seo.noIndex, follow: true },
-  }
+    /* Until the office picks one on the page's SEO tab. */
+    image: IMG.hike,
+  })
 }
 
 /**

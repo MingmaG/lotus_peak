@@ -14,7 +14,7 @@ import { SortableList } from '@/components/shared/sortable-list';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiClientError, apiDelete, apiPatch, apiPost } from '@/lib/api-client';
+import { ApiClientError, apiDelete, apiPatch, apiPost, sessionFetch } from '@/lib/api-client';
 import type { ContentStatus } from '@prisma/client';
 
 /**
@@ -109,7 +109,7 @@ export function CatalogueList<T extends CatalogueRow>({
 
   const { data, isLoading } = useQuery<{ items: T[] }>({
     queryKey: [config.queryKey],
-    queryFn: () => fetch(config.endpoint).then((response) => response.json()),
+    queryFn: () => sessionFetch(config.endpoint).then((response) => response.json()),
   });
 
   const all = data?.items ?? [];
@@ -259,7 +259,7 @@ export function CatalogueEditor<T extends CatalogueRow, TForm>({
 
   const { data, isLoading } = useQuery<{ items: T[] }>({
     queryKey: [config.queryKey],
-    queryFn: () => fetch(config.endpoint).then((response) => response.json()),
+    queryFn: () => sessionFetch(config.endpoint).then((response) => response.json()),
   });
 
   /**

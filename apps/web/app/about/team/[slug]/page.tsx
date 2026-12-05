@@ -9,7 +9,7 @@ import { Prose } from '@/components/site/Prose'
 import { getContent } from '@/content'
 import type { Credential, PersonProfile } from '@/content/types'
 import { siteUrl } from '@/lib/env'
-import { ogImage } from '@/lib/seo'
+import { entityMetadata } from '@/lib/seo'
 import { Reveal } from '@/motion'
 import { firstName } from '@/sections/about/Team'
 import { DepartureGrid } from '@/sections/shared/DepartureGrid'
@@ -35,19 +35,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const person = await getContent().people.bySlug((await params).slug)
-  if (!person) return { title: 'Not found' }
-  return {
-    title: person.seo.title,
-    description: person.seo.description ?? undefined,
-    alternates: { canonical: person.href ?? undefined },
-    openGraph: {
-      type: 'profile',
-      title: person.seo.title,
-      description: person.seo.description ?? undefined,
-      url: person.href ?? undefined,
-      images: person.photo ? (ogImage(person.photo) ?? [{ url: person.photo }]) : undefined,
-    },
-  }
+  if (!person || !person.href) return { title: 'Not found' }
+  /* Their page's SEO tab, through the same resolver as every other page.
+     What it leaves empty is "Name, role", the card's sentence, the portrait. */
+  return entityMetadata({
+    path: person.href,
+    title: `${person.name}, ${person.role}`,
+    description: person.summary ?? person.role,
+    image: person.photo,
+    seo: person.seo,
+    type: 'profile',
+  })
 }
 
 export default async function PersonPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -69,13 +67,16 @@ export default async function PersonPage({ params }: { params: Promise<{ slug: s
       <JsonLd
         graph={await graphForPage({
           path: person.href,
-          title: person.seo.title,
-          description: person.seo.description ?? person.role,
+          title: person.seo.title?.trim() || `${person.name}, ${person.role}`,
+          description: person.seo.description?.trim() || person.summary || person.role,
           crumbs: [
             { name: 'About', path: '/about' },
             { name: person.name, path: person.href },
           ],
-          extra: personNode(person),
+          /* What the office pasted on the SEO tab goes beside, not instead. */
+          extra: [personNode(person)].concat(
+            Array.isArray(person.seo.schemaJson) ? person.seo.schemaJson : [person.seo.schemaJson],
+          ),
         })}
       />
 
