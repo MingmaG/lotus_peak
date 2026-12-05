@@ -35,7 +35,9 @@ export function Reveal({
   ...rest
 }: RevealProps) {
   const [ref, inView] = useInView<HTMLElement>()
-  const done = useDelayedFlag(inView, 2400 + delay)
+  /* Long enough for the slowest pace the panel allows; it only drops
+     `will-change` once the element has settled. */
+  const done = useDelayedFlag(inView, 4400 + delay)
 
   return (
     <As
@@ -45,7 +47,9 @@ export function Reveal({
       data-done={done}
       style={
         {
-          '--reveal-delay': `${delay}ms`,
+          /* Scaled by the office's stagger (Settings → Motion): 1 is the
+             design's spacing, 0 brings a group in together. */
+          '--reveal-delay': `calc(${delay}ms * var(--reveal-stagger, 1))`,
           ...(y != null ? { '--reveal-y': `${y}px` } : null),
           ...style,
         } as CSSProperties

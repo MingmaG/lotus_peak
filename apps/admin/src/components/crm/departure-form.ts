@@ -27,18 +27,41 @@ export interface DepartureForm {
   guideId: string;
 }
 
-/** Three months out, ten days long — a starting point, not a guess at the answer. */
-export function blankDeparture(tripId: string): DepartureForm {
+/** What a departure borrows from its journey until the office says otherwise. */
+export interface JourneyDefaults {
+  id: string;
+  durationDays: number;
+  priceFromUsd: number;
+}
+
+/**
+ * The last day of a journey that starts on `start` and lasts `days` days.
+ *
+ * Inclusive, as the site prints it: an eleven-day journey starting on the 4th
+ * ends on the 14th. Worked in UTC on the `YYYY-MM-DD` string, so a browser
+ * east of Greenwich does not move it a day.
+ */
+export function endFor(start: string, days: number): string {
+  const date = new Date(`${start}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return start;
+  date.setUTCDate(date.getUTCDate() + Math.max(days, 1) - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Three months out, with the journey's own length and price. Both are
+ * starting points: the office changes either for a departure that differs.
+ */
+export function blankDeparture(trip: JourneyDefaults | null): DepartureForm {
   const start = new Date();
   start.setMonth(start.getMonth() + 3);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 10);
+  const startDate = start.toISOString().slice(0, 10);
   return {
     id: null,
-    tripId,
-    startDate: start.toISOString().slice(0, 10),
-    endDate: end.toISOString().slice(0, 10),
-    priceUsd: 0,
+    tripId: trip?.id ?? '',
+    startDate,
+    endDate: endFor(startDate, trip?.durationDays ?? 10),
+    priceUsd: trip?.priceFromUsd ?? 0,
     placesTotal: '',
     placesLeft: '',
     status: 'OPEN',

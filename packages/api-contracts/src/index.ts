@@ -365,6 +365,31 @@ export interface ApiSite {
    * every page, exactly as the banners are.
    */
   upcomingDepartures: ApiUpcomingDeparture[];
+  /** The departures pop-up's timing, from the panel's Departures screen. */
+  departuresPopup: ApiPopupTiming;
+  /** How quickly the site moves, from the panel's Settings → Motion. */
+  motion: ApiMotion;
+}
+
+/**
+ * The pace of the website's movement, which the office sets.
+ *
+ * Only the movement a visitor waits on: words and photographs appearing as
+ * they scroll, and the glide down a journey's page to its dates or its
+ * enquiry form. The slow ambient drift of the backgrounds is design, not wait,
+ * and stays where the design put it. A visitor who asked their device for
+ * reduced motion gets none of it, whatever is set here.
+ */
+export interface ApiMotion {
+  /** How long a paragraph or photograph takes to appear, in seconds. The design's own is 1.8. */
+  revealSeconds: number;
+  /**
+   * How far apart the items of one group appear, as a percentage of the
+   * design's spacing — 100 is as designed, 0 is all at once.
+   */
+  staggerPercent: number;
+  /** How long the glide down a journey's page to a section takes, in seconds. */
+  glideSeconds: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -393,6 +418,19 @@ export interface ApiNoticeSchedule {
 
 export type ApiNoticeTone = 'general' | 'offer' | 'advisory' | 'festival';
 
+/**
+ * How often a visitor sees a notice again: a pop-up after it has opened, an
+ * announcement after it has been closed. An edit always shows it once more.
+ */
+export type ApiNoticeFrequency = 'once' | 'session' | 'daily' | 'always';
+
+/** When a pop-up opens and how often it comes back. */
+export interface ApiPopupTiming {
+  frequency: ApiNoticeFrequency;
+  /** Seconds after the page began to load. 0 is as soon as it can. */
+  delaySeconds: number;
+}
+
 export interface ApiAnnouncement extends ApiNoticeSchedule {
   id: string;
   /**
@@ -408,6 +446,8 @@ export interface ApiAnnouncement extends ApiNoticeSchedule {
   href: string | null;
   linkLabel: string | null;
   dismissible: boolean;
+  /** Once closed, when it comes back. */
+  frequency: ApiNoticeFrequency;
 }
 
 export type ApiBannerPlacement = 'page-end' | 'popup';
@@ -430,6 +470,8 @@ export interface ApiBanner extends ApiNoticeSchedule {
   linkLabel: string | null;
   secondaryHref: string | null;
   secondaryLabel: string | null;
+  /** A pop-up's timing. Sent for both placements; the page end ignores it. */
+  popup: ApiPopupTiming;
 }
 
 /* -------------------------------------------------------------------------- */

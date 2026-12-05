@@ -1,5 +1,5 @@
 import { journalCategoryLabel } from '@lotuspeak/api-contracts'
-import { TrekCard } from '@/design-system'
+import { TripCard } from '@/sections/shared/TripCard'
 import { fmt, type SiteSettings, type Trip } from '@/content/types'
 import { Reveal } from '@/motion'
 import { PageCard } from '@/sections/article/PageCard'
@@ -89,18 +89,7 @@ export function TripRelated({ trip, copy }: { trip: Trip; copy: SiteSettings['jo
           >
             {trip.related.map((other, i) => (
               <Reveal key={other.slug} delay={i * 200} y={40}>
-                <TrekCard
-                  href={`/trips/${other.slug}`}
-                  image={other.heroImage}
-                  imageAlt={other.heroAlt}
-                  region={fmt.regionsShort(other)}
-                  title={other.title}
-                  days={fmt.duration(other)}
-                  altitude={fmt.altitude(other)}
-                  difficulty={other.difficulty}
-                  price={fmt.price(other)}
-                  sizes="(max-width: 900px) 100vw, 30vw"
-                />
+                <TripCard trip={other} sizes="(max-width: 900px) 100vw, 30vw" />
               </Reveal>
             ))}
           </div>

@@ -2021,6 +2021,20 @@ enum NoticeTone {
 /// is not sent at all, and on the website, against the visitor's clock, so a
 /// prerendered page does not go on showing an offer that ended at noon until
 /// the next rebuild happens to come round.
+/// How often a visitor sees a notice again after they have seen it — a
+/// pop-up once it has opened, an announcement once it has been closed.
+/// Editing a notice always shows it once more, whatever this says.
+enum NoticeFrequency {
+  /// Once, until the office changes it.
+  ONCE
+  /// Once a visit: again when they come back in a new browser session.
+  SESSION
+  /// Once a day.
+  DAILY
+  /// On every page they open. A pop-up that does this should be rare.
+  ALWAYS
+}
+
 model Announcement {
   id   String @id @default(cuid())
   /// What the office calls it in the panel. Never shown on the website.
@@ -2031,9 +2045,11 @@ model Announcement {
   message     String
   href        String?
   linkLabel   String?
-  tone        NoticeTone @default(GENERAL)
+  tone        NoticeTone      @default(GENERAL)
   /// Whether a visitor may close it. Off for something they must not miss.
-  dismissible Boolean    @default(true)
+  dismissible Boolean         @default(true)
+  /// Once closed, when it comes back. Only means something when dismissible.
+  frequency   NoticeFrequency @default(ONCE)
 
   /// Paths it appears on — `/trips/*` matches every journey. Empty is every page.
   showOn String[] @default([])
@@ -2086,6 +2102,11 @@ model Banner {
   placement BannerPlacement @default(PAGE_END)
   layout    BannerLayout    @default(IMAGE_RIGHT)
   theme     BannerTheme     @default(MIST)
+
+  /// A pop-up's: how often it opens again for one visitor, and how many
+  /// seconds after the page starts loading it opens. Ignored at the page end.
+  frequency    NoticeFrequency @default(ONCE)
+  delaySeconds Int             @default(2)
 
   eyebrow String?
   heading String

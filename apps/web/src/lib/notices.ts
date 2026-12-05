@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import type { NoticeSchedule } from '@/content/types'
-import { CLOSED_NOTICES_KEY } from './notice-script'
+import type { NoticeFrequency, NoticeSchedule } from '@/content/types'
+import { CLOSED_NOTICES_KEY, CLOSED_UNTIL_KEY } from './notice-script'
 
 /**
  * When and where an announcement or a banner shows.
@@ -96,19 +96,31 @@ export function useNoticeClock(renderedAt: number, schedules: NoticeSchedule[]):
 /* ------------------------------------------------------------- dismissal */
 
 /**
- * What this visitor has closed, as `{ id: version }`.
+ * What this visitor has seen or closed, as `{ id: version }`, and for how long.
  *
  * Browser storage, because it is a convenience for one visitor and nothing
  * else: lose it and they see a bar again, which is harmless. Keyed by version
  * so that editing a notice shows it again to people who closed the old words.
  * Every access is guarded — a private window or blocked storage throws, and a
  * notice that cannot remember being closed must still be closable.
+ *
+ * Where it is written is the notice's frequency, which the office chooses:
+ *
+ * - `once`    — localStorage, for good (until the notice is edited).
+ * - `daily`   — localStorage, with an expiry at the visitor's next midnight
+ *               in `lp-notices-until`.
+ * - `session` — sessionStorage, which the browser clears when the visit ends.
+ * - `always`  — nowhere. It is closed for this page and back on the next one.
+ *
+ * `HIDE_CLOSED_NOTICES` in `notice-script.ts` reads the same three, before
+ * paint; the two must agree, or a bar flashes and vanishes.
  */
 const KEY = CLOSED_NOTICES_KEY
+const UNTIL = CLOSED_UNTIL_KEY
 
-function read(): Record<string, string> {
+function parse(store: Storage | undefined, key: string): Record<string, string> {
   try {
-    const raw = window.localStorage.getItem(KEY)
+    const raw = store?.getItem(key)
     const parsed: unknown = raw ? JSON.parse(raw) : {}
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}
   } catch {
@@ -116,22 +128,130 @@ function read(): Record<string, string> {
   }
 }
 
-export function rememberClosed(id: string, version: string) {
+function local(): Storage | undefined {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: version }))
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+function session(): Storage | undefined {
+  try {
+    return window.sessionStorage
+  } catch {
+    return undefined
+  }
+}
+
+function write(store: Storage | undefined, key: string, value: Record<string, string>) {
+  try {
+    store?.setItem(key, JSON.stringify(value))
   } catch {
     /* Storage refused. It closes for this page view, which is what was asked. */
   }
 }
 
-/** The closed set, read once mounted. Empty on the server and on first paint. */
-export function useClosed(): [Record<string, string>, (id: string, version: string) => void] {
-  const [closed, setClosed] = useState<Record<string, string>>({})
-  useEffect(() => setClosed(read()), [])
+function read(): Record<string, string> {
+  const forever = parse(local(), KEY)
+  const until = parse(local(), UNTIL)
+  const now = Date.now()
+  const out: Record<string, string> = {}
+  for (const [id, version] of Object.entries(forever)) {
+    if (!until[id] || Number(until[id]) > now) out[id] = version
+  }
+  return { ...out, ...parse(session(), KEY) }
+}
+
+/** The visitor's next midnight — "once a day" means once a calendar day for them. */
+function nextMidnight(): number {
+  const d = new Date()
+  d.setHours(24, 0, 0, 0)
+  return d.getTime()
+}
+
+export function rememberClosed(id: string, version: string, frequency: NoticeFrequency = 'once') {
+  const forever = parse(local(), KEY)
+  const until = parse(local(), UNTIL)
+  const visit = parse(session(), KEY)
+  delete forever[id]
+  delete until[id]
+  delete visit[id]
+  if (frequency === 'once' || frequency === 'daily') forever[id] = version
+  if (frequency === 'daily') until[id] = String(nextMidnight())
+  if (frequency === 'session') visit[id] = version
+  write(local(), KEY, forever)
+  write(local(), UNTIL, until)
+  write(session(), KEY, visit)
+}
+
+/**
+ * The closed set, read once mounted and again on every page.
+ *
+ * `ready` is false until storage has been read. A pop-up waits for it: with a
+ * delay of nothing, its timer would otherwise fire on the empty set the server
+ * rendered with, and open something this visitor already closed.
+ *
+ * Re-read when the path changes, so a notice set to come back every time does
+ * come back on the next page, while the memory of this page view's closings —
+ * kept in state — lasts as long as the page does.
+ */
+export function useClosed(
+  pathname?: string,
+): [Record<string, string>, (id: string, version: string, frequency?: NoticeFrequency) => void, boolean] {
+  const [state, setState] = useState<{ pathname?: string; closed: Record<string, string> | null }>({
+    pathname,
+    closed: null,
+  })
+  /* First read after mounting, not during the first render: the server
+     rendered with nothing closed, and the first client render must match it. */
+  useEffect(() => setState((current) => (current.closed === null ? { ...current, closed: read() } : current)), [])
+  /* On a new page, read during the render that brings it. An effect would
+     leave one render on the previous page's set, and a pop-up with no delay
+     would open from it — the wrong one, out of turn. */
+  let closed = state.closed
+  if (state.pathname !== pathname && closed !== null) {
+    closed = read()
+    setState({ pathname, closed })
+  }
   /* Stable, so a caller can put it in an effect's dependencies. */
-  const markClosed = useCallback((id: string, version: string) => {
-    rememberClosed(id, version)
-    setClosed((current) => ({ ...current, [id]: version }))
+  const markClosed = useCallback((id: string, version: string, frequency?: NoticeFrequency) => {
+    rememberClosed(id, version, frequency)
+    setState((current) => ({ ...current, closed: { ...(current.closed ?? {}), [id]: version } }))
   }, [])
-  return [closed, markClosed]
+  return [closed ?? {}, markClosed, closed !== null]
+}
+
+/* ------------------------------------------------------------------ delay */
+
+/**
+ * When this page view began, on `performance.now()`'s clock.
+ *
+ * Zero for the page the visitor arrived on — the moment the browser started
+ * loading it — and the moment of the change for every page after, since a
+ * click inside the site loads no new document.
+ *
+ * Counting from here rather than from when the effect runs is the fix for
+ * pop-ups that opened "very late": the effect runs only once the page's
+ * scripts have arrived and hydrated, which on the home page, under the film
+ * and the large photographs, is seconds after the page appeared. A pop-up
+ * set to open after two seconds now opens two seconds after the page began,
+ * or at once if hydrating took longer than that.
+ */
+export function usePageStart(pathname: string): number {
+  /* Set during render, not in an effect: a pop-up's timer is set in the same
+     commit as the new path arrives, and an effect would hand it the previous
+     page's start — which, long past, would open the pop-up at once. */
+  const [page, setPage] = useState({ pathname, start: 0 })
+  if (page.pathname !== pathname) {
+    const next = { pathname, start: performance.now() }
+    setPage(next)
+    return next.start
+  }
+  return page.start
+}
+
+/** What is left of `delaySeconds` since the page began. Never negative. */
+export function remainingDelay(delaySeconds: number, pageStart: number): number {
+  return Math.max(0, delaySeconds * 1000 - (performance.now() - pageStart))
 }

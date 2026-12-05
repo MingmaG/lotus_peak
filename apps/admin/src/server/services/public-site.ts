@@ -67,6 +67,8 @@ import {
   personPath,
   postPath,
 } from './content-paths';
+import { FREQUENCY_TO_WIRE, readDeparturesPopup, timingToWire } from './popups';
+import { motionToWire, readMotion } from './site-motion';
 
 /**
  * Prisma rows → the shapes in `@lotuspeak/api-contracts`.
@@ -195,7 +197,7 @@ function visible(preview: boolean) {
  * publish they came from.
  */
 export async function getSite(): Promise<ApiSite> {
-  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures] =
+  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures, departuresPopup, motion] =
     await Promise.all([
       db.companyProfile.findFirst({
         where: { isSingleton: true },
@@ -213,14 +215,18 @@ export async function getSite(): Promise<ApiSite> {
       db.socialLink.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
       db.officeHours.findMany({ orderBy: { sortOrder: 'asc' } }),
       db.menu.findMany({ include: { items: { orderBy: { sortOrder: 'asc' } } } }),
-      db.announcement.findMany({ where: liveOrUpcoming(), orderBy: { sortOrder: 'asc' } }),
+      db.announcement.findMany({ where: liveOrUpcoming(), orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
       db.banner.findMany({
         where: liveOrUpcoming(),
-        orderBy: { sortOrder: 'asc' },
+        /* Created-first as the tie-break, so two rows at one position keep
+           one order rather than whichever the database returns that day. */
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         include: { image: { include: MEDIA_INCLUDE } },
       }),
       db.setting.findMany({ where: { group: 'integrations' } }),
       upcomingDepartures({ popup: true }),
+      readDeparturesPopup(),
+      readMotion(),
     ]);
 
   if (!company) {
@@ -378,6 +384,7 @@ export async function getSite(): Promise<ApiSite> {
       href: row.href,
       linkLabel: row.linkLabel,
       dismissible: row.dismissible,
+      frequency: FREQUENCY_TO_WIRE[row.frequency],
       ...schedule(row),
     })),
     banners: banners.map((row) => ({
@@ -394,9 +401,12 @@ export async function getSite(): Promise<ApiSite> {
       linkLabel: row.linkLabel,
       secondaryHref: row.secondaryHref,
       secondaryLabel: row.secondaryLabel,
+      popup: { frequency: FREQUENCY_TO_WIRE[row.frequency], delaySeconds: row.delaySeconds },
       ...schedule(row),
     })),
     upcomingDepartures: departures,
+    departuresPopup: timingToWire(departuresPopup),
+    motion: motionToWire(motion),
   };
 }
 

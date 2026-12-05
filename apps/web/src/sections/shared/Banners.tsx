@@ -10,12 +10,13 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
 import { Button, Eyebrow } from '@/design-system'
 import type { Banner } from '@/content/types'
-import { appliesTo, isRunning, useClosed, useNoticeClock } from '@/lib/notices'
+import { appliesTo, isRunning, remainingDelay, useClosed, useNoticeClock, usePageStart } from '@/lib/notices'
 import { Reveal } from '@/motion'
 
 /**
@@ -178,60 +179,66 @@ function PageEndBanner({ banner }: { banner: Banner }) {
 
 /* ----------------------------------------------------------------- popup */
 
-/**
- * How long a page is open before a pop-up may interrupt it. Long enough that
- * the visitor has started reading; a window that opens on arrival is in the
- * way of the thing they came for.
- */
-export const POPUP_DELAY_MS = 6_000
-
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
 /**
- * At most one pop-up per page view, and each one once per visitor.
+ * The office's pop-up banners, one after another, in the order of the list in
+ * the panel.
  *
- * It counts as seen the moment it opens, not when it is closed — somebody who
- * follows its link, or simply navigates away, has seen it, and opening it
- * again on the next page would be the behaviour that makes people leave a site.
- * An edit to the banner gives it a new version and it may open once more.
+ * A queue, not a choice: every banner running on this page opens in its turn,
+ * after the departures pop-up when that has something to offer. The first
+ * waits its delay from when the page began (see `usePageStart`); each after it
+ * waits its own delay from when the one before closed, so two never overlap
+ * and a delay of nothing still leaves the fade between them.
+ *
+ * Each counts as seen the moment it opens, not when it is closed — somebody
+ * who follows its link, or simply navigates away, has seen it. How long "seen"
+ * lasts is the banner's frequency (`rememberClosed` in `lib/notices.ts`). An
+ * edit to the banner gives it a new version and it may open once more.
  */
 export function BannerPopup({
   banners,
   pathname,
   renderedAt,
   suppressed,
-  onOpen,
+  after,
+  onLeave,
 }: {
   banners: Banner[]
   pathname: string
   renderedAt: number
-  /** True while something else is open over the page — the enquiry drawer. */
+  /** Told when a link in a banner is taking the visitor to another page; the queue waits for it. */
+  onLeave: () => void
+  /** True while something else has the turn — the enquiry drawer, or the departures pop-up. */
   suppressed: boolean
-  /** Told when a banner opens, so the departures pop-up can stand down for this page view. */
-  onOpen?: () => void
+  /** When the departures pop-up closed on this page, if it opened: the first banner counts from there. */
+  after: number | null
 }) {
   const candidates = useMemo(() => banners.filter((b) => b.placement === 'popup'), [banners])
   const now = useNoticeClock(renderedAt, candidates)
-  const [closed, markClosed] = useClosed()
+  const [closed, markClosed, ready] = useClosed(pathname)
+  const pageStart = usePageStart(pathname)
   const [banner, setBanner] = useState<Banner | null>(null)
   const [visible, setVisible] = useState(false)
+  /* When the last banner went, on this page. The next one counts from it. */
+  const [lastClosed, setLastClosed] = useState<{ pathname: string; at: number } | null>(null)
 
-  const next = candidates.find(
-    (b) => appliesTo(b, pathname) && isRunning(b, now) && closed[b.id] !== b.version,
-  )
+  const next = ready
+    ? candidates.find((b) => appliesTo(b, pathname) && isRunning(b, now) && closed[b.id] !== b.version)
+    : undefined
+  const from = Math.max(pageStart, after ?? 0, lastClosed?.pathname === pathname ? lastClosed.at : 0)
 
   useEffect(() => {
     if (banner || !next || suppressed) return
     const timer = setTimeout(() => {
       /* Through the hook, not straight to storage: the set in memory has to
          change too, or this same banner qualifies again the moment it closes. */
-      markClosed(next.id, next.version)
+      markClosed(next.id, next.version, next.popup.frequency)
       setBanner(next)
-      onOpen?.()
-    }, POPUP_DELAY_MS)
+    }, remainingDelay(next.popup.delaySeconds, from))
     return () => clearTimeout(timer)
-  }, [banner, next, suppressed, markClosed, onOpen])
+  }, [banner, next, suppressed, markClosed, from])
 
   /* Mounted hidden, then shown on the next frame, so the entrance transitions. */
   useEffect(() => {
@@ -247,11 +254,57 @@ export function BannerPopup({
    */
   const close = useCallback(() => {
     setVisible(false)
-    setTimeout(() => setBanner(null), CLOSE_AFTER_MS)
+    setTimeout(() => {
+      setBanner(null)
+      setLastClosed({ pathname: window.location.pathname, at: performance.now() })
+    }, CLOSE_AFTER_MS)
   }, [])
 
+  /** Gone at once, for a link that leaves the page — see `closeOnLink`. */
+  const leave = useCallback(() => {
+    setVisible(false)
+    setBanner(null)
+    onLeave()
+  }, [onLeave])
+
+  /* A link inside it took the visitor to another page; the pop-up goes with it. */
+  useEffect(() => {
+    setVisible(false)
+    setBanner(null)
+  }, [pathname])
+
   if (!banner) return null
-  return <PopupDialog banner={banner} visible={visible} onClose={close} />
+  return <PopupDialog banner={banner} visible={visible} onClose={close} onLeave={leave} />
+}
+
+/**
+ * A click on any link or button inside a pop-up closes it.
+ *
+ * A link to another page of the site unmounts it at once (`leave`): faded
+ * out instead, it would unmount after the next page had arrived and its
+ * cleanup would hand back scrolling and focus underneath whatever that page
+ * opened. The queue then waits for that page, rather than opening the next
+ * pop-up over the one being left while it loads. A link opening another tab,
+ * or a button that stays on the page, fades it the usual way.
+ *
+ * The close button is excluded — it closes itself — and so is anything marked
+ * `data-popup-keep`: the carousel's arrows and dots move the pop-up's own
+ * content, and closing it under the visitor's finger would be absurd.
+ */
+export function closeOnLink(close: () => void, leave: () => void) {
+  return (event: MouseEvent) => {
+    const target = (event.target as Element).closest('a, button')
+    if (!target || target.matches('[data-popup-close], [data-popup-keep]')) return
+    /* Leaving: a link in the site to another page. A link to this same page
+       navigates nowhere, so it closes the ordinary way. */
+    const leaves =
+      target instanceof HTMLAnchorElement &&
+      target.target !== '_blank' &&
+      target.origin === window.location.origin &&
+      target.pathname !== window.location.pathname
+    if (leaves) leave()
+    else close()
+  }
 }
 
 /** Longer than the fade (`--dur-slow`), so the panel is gone before it unmounts. */
@@ -306,10 +359,12 @@ function PopupDialog({
   banner,
   visible,
   onClose,
+  onLeave,
 }: {
   banner: Banner
   visible: boolean
   onClose: () => void
+  onLeave: () => void
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const headingId = useId()
@@ -330,6 +385,7 @@ function PopupDialog({
         aria-modal="true"
         aria-labelledby={headingId}
         className={`lp-popup-panel${image ? ' lp-popup-has-image' : ''}`}
+        onClickCapture={closeOnLink(onClose, onLeave)}
         style={{
           ...GROUND[banner.theme],
           transform: visible ? 'none' : 'translateY(var(--space-4))',

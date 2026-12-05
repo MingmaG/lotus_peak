@@ -56,15 +56,27 @@ function uniqueBySrc(photos: TripPhoto[]): TripPhoto[] {
   return out
 }
 
-function List({ items }: { items: string[] }) {
+/**
+ * What is and is not in the price, each line with its mark.
+ *
+ * The heading already says which list this is; the mark is so that a reader
+ * scanning down the page — or one comparing the two columns stacked on a
+ * phone — never has to look back up to know. The mark is decorative, so a
+ * screen reader hears the heading once and the lines plainly.
+ */
+function List({ items, mark }: { items: string[]; mark: 'yes' | 'no' }) {
   return (
-    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 16 }}>
+    <ul className="lp-included" data-mark={mark}>
       {items.map((x) => (
-        <li
-          key={x}
-          style={{ paddingBottom: 16, borderBottom: '1px solid var(--border-hairline)', color: 'var(--text-muted)' }}
-        >
-          {x}
+        <li key={x}>
+          <svg className="lp-included-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            {mark === 'yes' ? (
+              <path d="M3 8.5l3.2 3.2L13 4.8" />
+            ) : (
+              <path d="M4 4l8 8M12 4l-8 8" />
+            )}
+          </svg>
+          <span>{x}</span>
         </li>
       ))}
     </ul>
@@ -131,7 +143,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
       {/* No entry for the departures: a ninth label wraps the rail onto a
           second line at desktop widths, and the dates sit directly above
           Enquiry, which the rail already reaches. */}
-      <SectionNav hide={showGallery ? [] : ['gallery']} />
+      <SectionNav hide={showGallery ? [] : ['gallery']} title={trip.title} />
 
       <Section id="overview" num="01" eyebrow="Overview" style={{ paddingBottom: 0 }}>
         <div
@@ -347,7 +359,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
 
       {/**
         * The journey's dated departures, with the guide for each and a
-        * Register button that opens the drawer with that date chosen.
+        * Register button that chooses that date in the enquiry form below.
         *
         * Not in the design, which sells journeys rather than dates, and so
         * drawn only when the office has published one: a journey with none
@@ -443,7 +455,12 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
             </p>
           </div>
 
-          <EnquiryForm source="trip-detail" fixedTrip={{ slug: trip.slug, title: trip.title }} />
+          <EnquiryForm
+            source="trip-detail"
+            fixedTrip={{ slug: trip.slug, title: trip.title }}
+            departures={trip.departures}
+            renderedAt={Date.now()}
+          />
         </div>
       </Section>
 
@@ -573,11 +590,11 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
         >
           <div>
             <h3 style={{ fontSize: 'var(--text-h3)', marginBottom: 28 }}>What is included</h3>
-            <List items={trip.included} />
+            <List items={trip.included} mark="yes" />
           </div>
           <div>
             <h3 style={{ fontSize: 'var(--text-h3)', marginBottom: 28 }}>What is not</h3>
-            <List items={trip.excluded} />
+            <List items={trip.excluded} mark="no" />
           </div>
         </div>
       </Section>

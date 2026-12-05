@@ -226,7 +226,14 @@ export function Dignities() {
 
       <DignityRail active={active} onOpen={setOpen} />
 
-      {open !== null && <DignityPlate index={open} onClosed={close} />}
+      {open !== null && (
+        <DignityPlate
+          index={open}
+          onClosed={close}
+          /* Round the circle: after Awareness comes Compassion again. */
+          onStep={(delta) => setOpen((current) => (current === null ? null : (current + delta + DIGNITIES.length) % DIGNITIES.length))}
+        />
+      )}
     </>
   )
 }
@@ -360,6 +367,9 @@ function DignityRail({ active, onOpen }: { active: number; onOpen: (index: numbe
    --------------------------------------------------------------------------- */
 
 /** A CSS time token, in milliseconds. */
+/** How far a finger must travel sideways before a swipe turns the plate, in px. */
+const SWIPE_PX = 48
+
 function cssMs(name: string): number {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   if (value.endsWith('ms')) return Number.parseFloat(value) || 0
@@ -388,7 +398,16 @@ function exitMs(): number {
  * `role="dialog"` and Escape; the focus trap, the focus restore and the body
  * scroll lock are this port's, matching `InquiryDrawer`.
  */
-function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void }) {
+function DignityPlate({
+  index,
+  onClosed,
+  onStep,
+}: {
+  index: number
+  onClosed: () => void
+  /** To the next dignity (1) or the one before (-1). */
+  onStep: (delta: 1 | -1) => void
+}) {
   const d = DIGNITIES[index]!
   const [closing, setClosing] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
@@ -421,6 +440,11 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
         close()
         return
       }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        onStep(e.key === 'ArrowRight' ? 1 : -1)
+        return
+      }
       if (e.key !== 'Tab' || !node) return
       const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
         (el) => el.offsetParent !== null,
@@ -444,7 +468,11 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
       clearTimeout(exit.current)
       restoreTo?.focus()
     }
-  }, [close])
+  }, [close, onStep])
+
+  /* A sideways swipe on the plate turns to the next dignity or the one before;
+     a mostly vertical one is left to scroll the plate. */
+  const swipe = useRef<{ x: number; y: number } | null>(null)
 
   return (
     <div
@@ -472,6 +500,19 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
         ref={panel}
         className="lp-dignity-plate"
         onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => {
+          const t = e.touches[0]
+          swipe.current = t ? { x: t.clientX, y: t.clientY } : null
+        }}
+        onTouchEnd={(e) => {
+          const from = swipe.current
+          const t = e.changedTouches[0]
+          swipe.current = null
+          if (!from || !t) return
+          const dx = t.clientX - from.x
+          const dy = t.clientY - from.y
+          if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) onStep(dx < 0 ? 1 : -1)
+        }}
         style={{
           background: 'var(--surface-page)',
           width: '100%',
@@ -491,12 +532,15 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
         }}
       >
         <div
+          key={`art-${index}`}
           style={{
             background: 'var(--surface-sunken)',
             display: 'grid',
             placeItems: 'center',
             padding: 'var(--space-5)',
             minHeight: 0,
+            /* Each turn fades the new dignity in; the plate itself stays. */
+            animation: 'veil var(--dur-slow) var(--ease-inhale) both',
           }}
         >
           <Image
@@ -512,11 +556,13 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
         </div>
 
         <div
+          key={`text-${index}`}
           style={{
             padding: 'var(--space-7)',
             display: 'grid',
             alignContent: 'start',
             gap: 'var(--space-5)',
+            animation: 'veil var(--dur-slow) var(--ease-inhale) both',
           }}
         >
           <div
@@ -607,6 +653,15 @@ function DignityPlate({ index, onClosed }: { index: number; onClosed: () => void
           >
             {CIRCLE}
           </p>
+
+          <nav aria-label="The Four Dignities" className="lp-dignity-steps">
+            <button type="button" onClick={() => onStep(-1)} className="lp-dignity-step">
+              <span aria-hidden="true">←</span> {DIGNITIES[(index + DIGNITIES.length - 1) % DIGNITIES.length]!.en}
+            </button>
+            <button type="button" onClick={() => onStep(1)} className="lp-dignity-step">
+              {DIGNITIES[(index + 1) % DIGNITIES.length]!.en} <span aria-hidden="true">→</span>
+            </button>
+          </nav>
         </div>
       </div>
     </div>
