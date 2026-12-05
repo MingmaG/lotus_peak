@@ -12,7 +12,7 @@
  */
 
 /** Seconds, as a CSS custom property says them, in ms. */
-function cssMs(name: string): number {
+export function cssMs(name: string): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   const n = parseFloat(raw)
   if (!Number.isFinite(n)) return 0

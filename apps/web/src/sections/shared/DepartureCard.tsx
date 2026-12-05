@@ -26,6 +26,7 @@ export function DepartureCard({
   image,
   now,
   showTrip = true,
+  slide = false,
   onRegister,
 }: {
   departure: Departure
@@ -38,6 +39,12 @@ export function DepartureCard({
   showTrip?: boolean
   /** Before leaving for the journey's page — the pop-up closes itself here. */
   onRegister?: () => void
+  /**
+   * A slide in the coming-departures carousel: photograph beside the words on
+   * the carousel's blue ground, so a date is one short row rather than a tall
+   * card. Same facts, same Register link — only the drawing differs.
+   */
+  slide?: boolean
 }) {
   const open = canRegister(departure, now)
   const status = STATUS_WORD[departure.status]
@@ -45,7 +52,11 @@ export function DepartureCard({
   const dates = departureDates(departure)
 
   return (
-    <article className="lp-departure" aria-label={`${trip.title}, ${dates}`}>
+    <article
+      className={['lp-departure', slide && 'lp-departure--slide', slide && image && 'lp-departure--photo']
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={`${trip.title}, ${dates}`}>
       {image && (
         <DatesLink show={showTrip} slug={trip.slug} onClick={onRegister} className="lp-departure-photo">
           <Image
@@ -53,7 +64,7 @@ export function DepartureCard({
             alt={image.alt ?? ''}
             aria-hidden={image.alt ? undefined : true}
             fill
-            sizes="(max-width: 720px) 100vw, 360px"
+            sizes={slide ? '(max-width: 720px) 90vw, 300px' : '(max-width: 720px) 100vw, 360px'}
             style={{
               objectFit: 'cover',
               objectPosition: `${Math.round(image.focal[0] * 100)}% ${Math.round(image.focal[1] * 100)}%`,
@@ -63,7 +74,7 @@ export function DepartureCard({
       )}
 
       <div className="lp-departure-body">
-        <Eyebrow>{dates}</Eyebrow>
+        <Eyebrow tone={slide ? 'inverse' : 'accent'}>{dates}</Eyebrow>
 
         {showTrip && (
           <h3 className="lp-departure-title">
@@ -107,7 +118,7 @@ export function DepartureCard({
                all of them would break the design's one filled button per section. */
             <Button
               size="sm"
-              variant="outline"
+              variant={slide ? 'inverse' : 'outline'}
               href={registerHref(trip.slug, departure.id)}
               onClick={() => onRegister?.()}
               aria-label={`Register for ${trip.title}, ${dates}`}

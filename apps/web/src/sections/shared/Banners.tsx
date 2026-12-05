@@ -284,13 +284,17 @@ export function BannerPopup({
  * out instead, it would unmount after the next page had arrived and its
  * cleanup would hand back scrolling and focus underneath whatever that page
  * opened. The queue then waits for that page, rather than opening the next
- * pop-up over the one being left while it loads. A link opening another tab, or a button that stays on the page,
- * fades it the usual way. The close button is excluded; it closes itself.
+ * pop-up over the one being left while it loads. A link opening another tab,
+ * or a button that stays on the page, fades it the usual way.
+ *
+ * The close button is excluded — it closes itself — and so is anything marked
+ * `data-popup-keep`: the carousel's arrows and dots move the pop-up's own
+ * content, and closing it under the visitor's finger would be absurd.
  */
 export function closeOnLink(close: () => void, leave: () => void) {
   return (event: MouseEvent) => {
     const target = (event.target as Element).closest('a, button')
-    if (!target || target.hasAttribute('data-popup-close')) return
+    if (!target || target.matches('[data-popup-close], [data-popup-keep]')) return
     /* Leaving: a link in the site to another page. A link to this same page
        navigates nowhere, so it closes the ordinary way. */
     const leaves =
