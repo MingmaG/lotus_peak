@@ -12,6 +12,15 @@ import {
 import Link from 'next/link';
 import * as React from 'react';
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -50,6 +59,11 @@ export interface EditorTab {
   badge?: string | number;
   /** True colours the badge as a problem rather than a count. */
   alert?: boolean;
+  /**
+   * This tab holds edits that have not been saved. It gets a dot, and moving
+   * to another tab asks first — see `requestTab`.
+   */
+  unsaved?: boolean;
 }
 
 export interface EditorShellProps {
@@ -101,6 +115,42 @@ export function EditorShell({
   children,
 }: EditorShellProps) {
   const [previewOpen, setPreviewOpen] = React.useState(false);
+
+  /**
+   * Moving to another tab with this one unsaved asks first.
+   *
+   * Nothing is lost by moving — the draft is one object across every tab and
+   * Save sends all of it — but nothing is kept either until Save is pressed,
+   * and a tab that looks finished reads as a tab that is saved. The question
+   * makes the office choose: save now, or carry the edits along knowingly.
+   * "Save and go on" waits for the save to land and stays put if it fails, so
+   * a refused save is never followed by the screen moving away from it.
+   */
+  const [pendingTab, setPendingTab] = React.useState<string | null>(null);
+  const [savingThenMoving, setSavingThenMoving] = React.useState<string | null>(null);
+  const sawSaving = React.useRef(false);
+  const currentUnsaved = tabs.find((item) => item.value === tab)?.unsaved ?? false;
+
+  const requestTab = (next: string) => {
+    if (next === tab) return;
+    if (currentUnsaved) setPendingTab(next);
+    else onTab(next);
+  };
+
+  React.useEffect(() => {
+    if (!savingThenMoving) return;
+    if (saving) {
+      sawSaving.current = true;
+      return;
+    }
+    if (!sawSaving.current) return;
+    sawSaving.current = false;
+    if (!dirty) onTab(savingThenMoving);
+    setSavingThenMoving(null);
+  }, [saving, dirty, savingThenMoving, onTab]);
+
+  const currentLabel = tabs.find((item) => item.value === tab)?.label ?? 'this tab';
+  const pendingLabel = tabs.find((item) => item.value === pendingTab)?.label ?? 'the next tab';
 
   /**
    * Warn before leaving with unsaved work.
@@ -228,13 +278,20 @@ export function EditorShell({
           </div>
         </div>
 
-        <Tabs value={tab} onValueChange={onTab} className="mt-3">
+        <Tabs value={tab} onValueChange={requestTab} className="mt-3">
           {/* Scrollable rather than wrapping: seven tabs on two lines pushes
               the form down the screen on every phone. */}
           <TabsList className="h-auto w-full justify-start overflow-x-auto">
             {tabs.map((item) => (
               <TabsTrigger key={item.value} value={item.value} className="gap-1.5 text-xs">
                 {item.label}
+                {item.unsaved && (
+                  <span
+                    className="size-1.5 rounded-full bg-status-attention"
+                    title="Unsaved changes"
+                    aria-label="unsaved changes"
+                  />
+                )}
                 {item.badge !== undefined && item.badge !== 0 && (
                   <span
                     className={cn(
@@ -252,6 +309,39 @@ export function EditorShell({
           </TabsList>
         </Tabs>
       </div>
+
+      <AlertDialog open={pendingTab !== null} onOpenChange={(open) => !open && setPendingTab(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{currentLabel} has unsaved changes</AlertDialogTitle>
+            <AlertDialogDescription>
+              They stay on screen if you move on, but nothing is saved until you press Save — and
+              leaving or reloading the page before then loses them. Save now?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay here</AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (pendingTab) onTab(pendingTab);
+                setPendingTab(null);
+              }}
+            >
+              Go to {pendingLabel} without saving
+            </Button>
+            <Button
+              onClick={() => {
+                setSavingThenMoving(pendingTab);
+                setPendingTab(null);
+                onSave();
+              }}
+            >
+              Save and go to {pendingLabel}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {notice}
 

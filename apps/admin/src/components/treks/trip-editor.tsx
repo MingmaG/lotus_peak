@@ -8,6 +8,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 
 import { ItineraryEditor } from './itinerary-editor';
+import { TripChecklist, missingRequired } from './trip-checklist';
 import { TripGalleryEditor } from './trip-gallery-editor';
 import {
   OrderedPicker,
@@ -196,6 +197,7 @@ export interface TripEditorProps {
 }
 
 const TABS = [
+  { value: 'checklist', label: 'Checklist' },
   { value: 'journey', label: 'Journey' },
   { value: 'itinerary', label: 'Itinerary' },
   { value: 'details', label: 'Details' },
@@ -205,6 +207,30 @@ const TABS = [
   { value: 'links', label: 'Links' },
   { value: 'seo', label: 'SEO' },
 ];
+
+/**
+ * Which fields each tab edits — for the dot on a tab with unsaved changes.
+ *
+ * A field shown on two tabs marks both: editing the price on Journey leaves
+ * Pricing unsaved too, which is true. `status` belongs to the bar, not a tab.
+ */
+const TAB_FIELDS: Record<string, (keyof TripFormData)[]> = {
+  journey: [
+    'title', 'slug', 'type', 'journeyLabel', 'excerpt', 'durationDays', 'nights', 'highPointMetres',
+    'difficulty', 'priceFromUsd', 'seasonLabel', 'seasonKeys', 'paceNote', 'groupSizeMin',
+    'groupSizeMax', 'regions', 'hero', 'overview', 'overviewImage', 'overviewInset', 'trail',
+    'featured', 'destinationIds', 'sections',
+  ],
+  itinerary: ['itinerary'],
+  details: ['highlights', 'included', 'excluded', 'stats', 'elevationProfile'],
+  pricing: ['priceFromUsd', 'priceCurrency', 'priceNote', 'pricingTiers'],
+  photographs: ['gallery', 'routeMap', 'videoUrl'],
+  questions: ['faqs', 'faqGroups'],
+  links: ['destinationIds', 'offeredByDestinationIds', 'relatedTripIds', 'cultureIds', 'postIds', 'sections'],
+  seo: ['seo', 'ogImage'],
+};
+
+const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 
 export function TripEditor({
   initial,
@@ -370,10 +396,15 @@ export function TripEditor({
 
   const publicUrl = `${siteUrl}/trips/${form.slug || 'untitled'}`;
 
+  const missing = missingRequired(form);
   const tabs = TABS.map((item) => ({
     ...item,
+    unsaved: (TAB_FIELDS[item.value] ?? []).some((key) => differs(form[key], saved[key])),
+    alert: item.value === 'checklist' && missing > 0,
     badge:
-      item.value === 'itinerary'
+      item.value === 'checklist'
+        ? missing || undefined
+        : item.value === 'itinerary'
         ? form.itinerary.length
         : item.value === 'photographs'
           ? form.gallery.length
@@ -405,6 +436,14 @@ export function TripEditor({
         <PublishProblems problems={problems} onDismiss={() => setProblems({})} />
       }
     >
+      {tab === 'checklist' && (
+        <TripChecklist
+          form={form}
+          tabLabels={Object.fromEntries(TABS.map((item) => [item.value, item.label]))}
+          onGo={setTab}
+        />
+      )}
+
       {tab === 'journey' && (
         <div className="space-y-5">
           <Section title="What it is called">
