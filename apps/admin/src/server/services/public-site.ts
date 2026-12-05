@@ -67,7 +67,7 @@ import {
   personPath,
   postPath,
 } from './content-paths';
-import { FREQUENCY_TO_WIRE, readDeparturesPopup, timingToWire } from './popups';
+import { FREQUENCY_TO_WIRE, readDeparturesPopup, readDeparturesStrip, stripColoursToWire, timingToWire } from './popups';
 import { motionToWire, readMotion } from './site-motion';
 
 /**
@@ -197,7 +197,7 @@ function visible(preview: boolean) {
  * publish they came from.
  */
 export async function getSite(): Promise<ApiSite> {
-  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures, departuresPopup, motion] =
+  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures, departuresPopup, strip, motion] =
     await Promise.all([
       db.companyProfile.findFirst({
         where: { isSingleton: true },
@@ -226,8 +226,17 @@ export async function getSite(): Promise<ApiSite> {
       db.setting.findMany({ where: { group: 'integrations' } }),
       upcomingDepartures({ popup: true }),
       readDeparturesPopup(),
+      readDeparturesStrip(),
       readMotion(),
     ]);
+
+  /* The strip's own list only when it wants one the pop-up's is not. Twelve
+     is plenty for something that shows one at a time. */
+  const stripDepartures = !strip.enabled
+    ? []
+    : strip.source === 'POPUP'
+      ? departures
+      : (await upcomingDepartures()).slice(0, 12);
 
   if (!company) {
     /**
@@ -406,6 +415,13 @@ export async function getSite(): Promise<ApiSite> {
     })),
     upcomingDepartures: departures,
     departuresPopup: timingToWire(departuresPopup),
+    departuresStrip: {
+      enabled: strip.enabled,
+      label: strip.label,
+      linkLabel: strip.linkLabel,
+      colours: stripColoursToWire(strip),
+      departures: stripDepartures,
+    },
     motion: motionToWire(motion),
   };
 }
