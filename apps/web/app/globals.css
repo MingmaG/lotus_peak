@@ -586,6 +586,17 @@
    the screen is: a small laptop still has a cursor to rest, and a large tablet
    has not. */
 .lp-map-hint-coarse { display: none }
+/* The menu map's compact place names, on a phone (MenuMap's COMPACT_SIDE). A
+   white halo rather than a box, so a name crossing a district edge stays
+   readable without covering the district. */
+.lp-map-compact-name {
+  margin: 0; padding: 2px 3px; border: 0; background: transparent; font: inherit;
+  width: max-content; white-space: nowrap; cursor: pointer; pointer-events: auto;
+  font-size: var(--text-map-compact); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; line-height: 1.1;
+  text-shadow: 0 0 2px var(--white), 0 0 2px var(--white), 0 0 4px var(--white);
+  backface-visibility: hidden; -webkit-font-smoothing: antialiased;
+  transition: color var(--dur-quick) var(--ease-breath);
+}
 
 @media (pointer: coarse) {
   .lp-map-hint-fine { display: none }
@@ -774,6 +785,10 @@
    --------------------------------------------------------------------------- */
 .lp-search-field {
   display: flex;
+  /* Its own minimum, not the input's: a grid track sized to this form took
+     the input's built-in width — twenty characters at 28px — and ran past a
+     320px phone. */
+  min-width: 0;
   align-items: center;
   gap: var(--space-4);
   border-bottom: 1px solid var(--border-strong);
@@ -909,6 +924,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* On a phone one line holds four words of a journey's title, and several
+   journeys begin alike ("A mindfulness journey…", "Mindful journeys…"). Two
+   lines tell them apart. */
+@media (max-width: 700px) {
+  .lp-suggest-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 }
 
 .lp-suggest-title mark {
@@ -1532,9 +1553,28 @@ a.lp-team-photo:hover img { transform: scale(1.03) }
 
 /* A Register link lands on a journey's form or its dates with the same gap
    SectionNav leaves when it jumps there (its `jump`: the bar's height plus the
-   section strip's 56px), instead of under both of them. */
+   section strip's, which SectionNav measures into --trip-bar-h), instead of
+   under both of them. */
 #enquiry,
-#departures { scroll-margin-top: calc(var(--nav-h, 88px) + 56px) }
+#departures { scroll-margin-top: calc(var(--nav-h, 88px) + var(--trip-bar-h, 56px)) }
+
+/* The journey's name, on the first line of its sticky section bar. */
+.lp-trip-bar-title {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding-top: var(--space-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  .lp-trip-bar-title { text-align: left; padding-top: var(--space-2) }
+}
 
 /* Included / not included on a journey's page — a tick or a cross before each line. */
 .lp-included{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-4)}

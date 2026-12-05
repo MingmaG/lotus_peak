@@ -41,7 +41,15 @@ export function Tooltip({ label, children }: TooltipProps) {
           fontFamily: 'var(--font-sans-body)',
           fontSize: '.8125rem',
           lineHeight: 1.3,
-          whiteSpace: 'nowrap',
+          /* Closed, it still has a box, and a box past the right edge of a
+             phone widens the page into a sideways scroll. So a closed tooltip
+             has no width and no visibility; an open one wraps rather than
+             running off a narrow screen. */
+          width: 'max-content',
+          maxWidth: open ? 'min(240px, calc(100vw - 2 * var(--gutter)))' : 0,
+          overflow: 'hidden',
+          visibility: open ? 'visible' : 'hidden',
+          whiteSpace: open ? 'normal' : 'nowrap',
           zIndex: 10,
         }}
       >

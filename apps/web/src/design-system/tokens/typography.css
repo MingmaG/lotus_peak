@@ -24,6 +24,8 @@
 --text-small:1rem;
 --text-label:.875rem;
 --text-micro:.75rem;
+/* A place name on the menu map on a phone: eleven of them share 340px. */
+--text-map-compact:.5625rem;
 --leading-display:1.05;
 --leading-heading:1.2;
 --leading-body:1.65;

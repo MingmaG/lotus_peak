@@ -143,7 +143,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
       {/* No entry for the departures: a ninth label wraps the rail onto a
           second line at desktop widths, and the dates sit directly above
           Enquiry, which the rail already reaches. */}
-      <SectionNav hide={showGallery ? [] : ['gallery']} />
+      <SectionNav hide={showGallery ? [] : ['gallery']} title={trip.title} />
 
       <Section id="overview" num="01" eyebrow="Overview" style={{ paddingBottom: 0 }}>
         <div

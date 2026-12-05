@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Button, Divider, Eyebrow } from '@/design-system'
-import { fmt, type Trip } from '@/content/types'
+import type { Trip } from '@/content/types'
 import { Reveal } from '@/motion'
+import { TripCardGrid } from '@/sections/shared/TripCard'
 
 /**
  * A band at the foot of a detail page: what else to read, in another section.
@@ -82,29 +82,12 @@ export function CardGrid({ children }: { children: ReactNode[] }) {
   )
 }
 
-/** The journeys through a place, as the Where we go page always listed them. */
+/**
+ * The journeys through a place, or the ones an entry is about: the same card
+ * the home page and the trips index show — photograph, price, length, set
+ * departures — rather than a list of titles, so a reader who arrived at a
+ * valley can see what travelling there would be.
+ */
 export function JourneyList({ trips }: { trips: Trip[] }) {
-  return (
-    <ul style={{ listStyle: 'none', margin: 'var(--space-7) 0 0', padding: 0, display: 'grid', maxWidth: 'var(--measure)' }}>
-      {trips.map((trip) => (
-        <li key={trip.slug} style={{ borderTop: '1px solid var(--border-gold)' }}>
-          <Link
-            href={`/trips/${trip.slug}`}
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '14px 0',
-              textDecoration: 'none',
-              color: 'inherit',
-            }}
-          >
-            <span>{trip.title}</span>
-            <span style={{ color: 'var(--text-muted)' }}>{fmt.duration(trip)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
+  return <TripCardGrid trips={trips} />
 }

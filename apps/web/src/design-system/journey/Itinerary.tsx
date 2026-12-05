@@ -267,7 +267,11 @@ export function Itinerary({ days = [], collapsible = false, expanded, onToggle, 
             key={i}
             style={{
               display: 'grid',
-              gridTemplateColumns: '64px 1fr',
+              /* `minmax(0, …)`: a bare 1fr is never narrower than its longest
+                 word, and "Thangthangkha" at heading size ran a 320px phone's
+                 Jomolhari itinerary past the edge. */
+              gridTemplateColumns: '64px minmax(0, 1fr)',
+              overflowWrap: 'anywhere',
               gap: 32,
               position: 'relative',
               paddingBottom: last ? 0 : 12,

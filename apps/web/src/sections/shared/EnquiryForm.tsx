@@ -119,9 +119,16 @@ export function EnquiryForm({
       onSubmit={onSubmit}
       style={
         variant === 'full'
-          ? { display: 'grid', gap: 24, maxWidth: 640 }
+          ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 24, maxWidth: 640 }
           : {
-              padding: 40,
+              /* Narrower padding on a phone, where 40px a side left a
+                 320px screen 200px of form. */
+              padding: 'clamp(var(--space-5), 6vw, var(--space-7))',
+              /* `minmax(0, …)`: an implicit track is as wide as its widest
+                 child's minimum, and a <select>'s minimum is its longest
+                 option — a journey's full title, which pushed the form off a
+                 narrow phone and gave the whole page a sideways scroll. */
+              gridTemplateColumns: 'minmax(0, 1fr)',
               background: 'var(--surface-raised)',
               border: '1px solid var(--border-hairline)',
               borderRadius: 'var(--radius-sm)',

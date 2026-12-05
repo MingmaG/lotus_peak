@@ -1,16 +1,15 @@
 import Link from "next/link";
+import { TripCard } from "@/sections/shared/TripCard";
 import {
     Button,
     Divider,
     Eyebrow,
     Reflection,
     SiteIcon,
-    TrekCard,
 } from "@/design-system";
 import { Prose } from "@/components/site/Prose";
 import { getContent } from "@/content";
 import { bandFrom, pointsFrom } from "@/content/page-copy";
-import { fmt } from "@/content/types";
 import { IMG, altFor } from "@/lib/assets";
 import { HERO_MEDIA, heroMediaFrom } from "@/lib/hero-media";
 import { Reveal, Split, Strip } from "@/motion";
@@ -197,16 +196,8 @@ export default async function HomePage() {
                 >
                     {trips.map((t, i) => (
                         <Reveal key={t.slug} delay={i * 220} y={40}>
-                            <TrekCard
-                                href={`/trips/${t.slug}`}
-                                image={t.heroImage}
-                                imageAlt={t.heroAlt}
-                                region={fmt.regionsShort(t)}
-                                title={t.title}
-                                days={fmt.duration(t)}
-                                altitude={fmt.altitude(t)}
-                                difficulty={t.difficulty}
-                                price={fmt.price(t)}
+                            <TripCard
+                                trip={t}
                                 sizes="(max-width: 900px) 100vw, 23vw"
                             />
                         </Reveal>
