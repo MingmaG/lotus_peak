@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { fileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { sessionFetch } from '@/lib/api-client';
 
 /**
  * Describing photographs on the way in.
@@ -127,7 +128,7 @@ export function UploadDialog({
         if (row.credit.trim()) form.append('credit', row.credit.trim());
         if (folderId) form.append('folderId', folderId);
 
-        const response = await fetch('/api/media/upload', { method: 'POST', body: form });
+        const response = await sessionFetch('/api/media/upload', { method: 'POST', body: form });
         if (!response.ok) {
           const body = (await response.json().catch(() => null)) as
             | { error?: { message?: string } }
