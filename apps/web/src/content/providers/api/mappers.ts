@@ -554,6 +554,7 @@ export function toSettings(site: ApiSite): SiteSettings {
     announcements: site.announcements.map(toAnnouncement).filter((row) => row.message),
     banners: site.banners.map(toBanner),
     upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
+    departuresPopup: site.departuresPopup,
   }
 }
 
@@ -573,6 +574,7 @@ export function toAnnouncement(row: ApiAnnouncement): Announcement {
     href: row.href,
     linkLabel: row.linkLabel,
     dismissible: row.dismissible,
+    frequency: row.frequency,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     showOn: row.showOn,
@@ -600,6 +602,7 @@ export function toBanner(row: ApiBanner): Banner {
     linkLabel: row.linkLabel,
     secondaryHref: row.secondaryHref,
     secondaryLabel: row.secondaryLabel,
+    popup: row.popup,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     showOn: row.showOn,

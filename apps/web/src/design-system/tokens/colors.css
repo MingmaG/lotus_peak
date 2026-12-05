@@ -89,6 +89,9 @@
 --notice-offer-bg:var(--sky-wash);--notice-offer-fg:var(--sky-ink);--notice-offer-chip-bg:var(--saffron);--notice-offer-chip-fg:var(--ink);--notice-offer-link:var(--sky-deep);
 --notice-advisory-bg:var(--maroon);--notice-advisory-fg:var(--paper);--notice-advisory-chip-bg:rgba(255,255,255,.16);--notice-advisory-chip-fg:var(--paper);--notice-advisory-link:var(--saffron-soft);
 --notice-festival-bg:var(--saffron-soft);--notice-festival-fg:var(--ink);--notice-festival-chip-bg:var(--maroon);--notice-festival-chip-fg:var(--paper);--notice-festival-link:var(--maroon);
+/* What a journey includes, and does not: a tick in the lead colour, a cross in maroon —
+   not red, which reads as an error, and not grey, which reads as disabled. */
+--mark-yes:var(--sky-deep);--mark-no:var(--maroon);
 --notice-rule:rgba(31,29,26,.08);/* the hairline under a light bar, where it meets a white nav */
 /* Banners — the scrim a "photograph behind" banner stands its words on. Left-weighted,
    because the words are on the left. */

@@ -444,6 +444,8 @@ export type SiteSettings = {
   banners: Banner[]
   /** The departures the office chose for the pop-up, soonest first. */
   upcomingDepartures: UpcomingDeparture[]
+  /** When the departures pop-up opens and how often it comes back. */
+  departuresPopup: PopupTiming
 }
 
 /* ---------------------------------------------------------------------------
@@ -537,6 +539,8 @@ export type Announcement = NoticeSchedule & {
   href: string | null
   linkLabel: string | null
   dismissible: boolean
+  /** Once closed, when it comes back. */
+  frequency: NoticeFrequency
 }
 
 export type BannerImage = {
@@ -547,6 +551,18 @@ export type BannerImage = {
   focal: [x: number, y: number]
 }
 
+
+/**
+ * How often a visitor sees a notice again: a pop-up after it has opened, an
+ * announcement after it has been closed. An edit always shows it once more.
+ */
+export type NoticeFrequency = 'once' | 'session' | 'daily' | 'always'
+
+export type PopupTiming = {
+  frequency: NoticeFrequency
+  /** Seconds after the page began to load. */
+  delaySeconds: number
+}
 export type Banner = NoticeSchedule & {
   id: string
   version: string
@@ -562,6 +578,8 @@ export type Banner = NoticeSchedule & {
   linkLabel: string | null
   secondaryHref: string | null
   secondaryLabel: string | null
+  /** A pop-up's timing. The page-end placement ignores it. */
+  popup: PopupTiming
 }
 
 /* ---------------------------------------------------------------------------

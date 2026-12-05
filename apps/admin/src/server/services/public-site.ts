@@ -67,6 +67,7 @@ import {
   personPath,
   postPath,
 } from './content-paths';
+import { FREQUENCY_TO_WIRE, readDeparturesPopup, timingToWire } from './popups';
 
 /**
  * Prisma rows → the shapes in `@lotuspeak/api-contracts`.
@@ -195,7 +196,7 @@ function visible(preview: boolean) {
  * publish they came from.
  */
 export async function getSite(): Promise<ApiSite> {
-  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures] =
+  const [company, address, contacts, socials, hours, menus, announcements, banners, settings, departures, departuresPopup] =
     await Promise.all([
       db.companyProfile.findFirst({
         where: { isSingleton: true },
@@ -221,6 +222,7 @@ export async function getSite(): Promise<ApiSite> {
       }),
       db.setting.findMany({ where: { group: 'integrations' } }),
       upcomingDepartures({ popup: true }),
+      readDeparturesPopup(),
     ]);
 
   if (!company) {
@@ -378,6 +380,7 @@ export async function getSite(): Promise<ApiSite> {
       href: row.href,
       linkLabel: row.linkLabel,
       dismissible: row.dismissible,
+      frequency: FREQUENCY_TO_WIRE[row.frequency],
       ...schedule(row),
     })),
     banners: banners.map((row) => ({
@@ -394,9 +397,11 @@ export async function getSite(): Promise<ApiSite> {
       linkLabel: row.linkLabel,
       secondaryHref: row.secondaryHref,
       secondaryLabel: row.secondaryLabel,
+      popup: { frequency: FREQUENCY_TO_WIRE[row.frequency], delaySeconds: row.delaySeconds },
       ...schedule(row),
     })),
     upcomingDepartures: departures,
+    departuresPopup: timingToWire(departuresPopup),
   };
 }
 

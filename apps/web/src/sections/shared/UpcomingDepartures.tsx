@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button, Eyebrow } from '@/design-system'
-import type { NoticeSchedule, UpcomingDeparture } from '@/content/types'
+import type { NoticeSchedule, PopupTiming, UpcomingDeparture } from '@/content/types'
 import { canRegister } from '@/lib/departures'
-import { useClosed, useNoticeClock } from '@/lib/notices'
-import { CLOSE_AFTER_MS, POPUP_DELAY_MS, useModalPanel } from './Banners'
+import { remainingDelay, useClosed, useNoticeClock, usePageStart } from '@/lib/notices'
+import { CLOSE_AFTER_MS, useModalPanel } from './Banners'
 import { DepartureCard } from './DepartureCard'
 
 /**
@@ -13,15 +13,13 @@ import { DepartureCard } from './DepartureCard'
  * a visitor, each with its own Register button.
  *
  * Built from the office's pop-up banner's parts — the same panel, scrim, close
- * button and modal behaviour, the same "once per visitor" memory and the same
- * clock — so the two read as one site. It differs in what it holds and in
- * giving way: at most one pop-up a page view, and the office's banner goes
- * first, so this one waits two seconds longer and does not open at all on a
- * page where the banner did (`suppressed`).
+ * button and modal behaviour, the same memory and the same clock — so the two
+ * read as one site. How soon it opens and how often it comes back are the
+ * office's choice, on the Departures screen (`timing`). It differs in giving
+ * way: at most one pop-up a page view, and the office's banner goes first, so
+ * this one does not open on a page where a banner is waiting or has opened
+ * (`suppressed`).
  */
-
-/** After the banner's six seconds, so a banner due on this page always wins. */
-const DELAY_MS = POPUP_DELAY_MS + 2_000
 
 /** One entry in the closed-notices memory, whatever the dates in it. */
 const MEMORY_ID = 'departures-popup'
@@ -40,14 +38,16 @@ function versionOf(ids: string[]): string {
 
 export function UpcomingDeparturesPopup({
   departures,
+  timing,
   pathname,
   renderedAt,
   suppressed,
 }: {
   departures: UpcomingDeparture[]
+  timing: PopupTiming
   pathname: string
   renderedAt: number
-  /** The enquiry drawer is open, or the office's own pop-up has had this page view. */
+  /** The enquiry drawer is open, or the office's own pop-up is due on this page view. */
   suppressed: boolean
 }) {
   /* Each departure's start is a moment the offer changes, so the clock wakes
@@ -58,7 +58,8 @@ export function UpcomingDeparturesPopup({
     [departures],
   )
   const now = useNoticeClock(renderedAt, schedules)
-  const [closed, markClosed] = useClosed()
+  const [closed, markClosed, ready] = useClosed(pathname)
+  const pageStart = usePageStart(pathname)
   const [shown, setShown] = useState<UpcomingDeparture[] | null>(null)
   const [visible, setVisible] = useState(false)
 
@@ -67,7 +68,7 @@ export function UpcomingDeparturesPopup({
      it is noise. */
   const open = departures.filter((d) => canRegister(d, now))
   const version = versionOf(open.map((d) => d.id))
-  const due = open.length > 0 && closed[MEMORY_ID] !== version
+  const due = ready && open.length > 0 && closed[MEMORY_ID] !== version
 
   useEffect(() => {
     if (shown || !due || suppressed) return
@@ -75,13 +76,13 @@ export function UpcomingDeparturesPopup({
       /* Seen when it opens, as the banner is — following a Register button
          or simply moving on both count, and reopening it on the next page is
          what makes people leave a site. */
-      markClosed(MEMORY_ID, version)
+      markClosed(MEMORY_ID, version, timing.frequency)
       setShown(open)
-    }, DELAY_MS)
+    }, remainingDelay(timing.delaySeconds, pageStart))
     return () => clearTimeout(timer)
     // `open` is derived from the three below; listing it would restart the timer every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, due, suppressed, version, markClosed])
+  }, [shown, due, suppressed, version, markClosed, pageStart, timing])
 
   useEffect(() => {
     if (!shown) return

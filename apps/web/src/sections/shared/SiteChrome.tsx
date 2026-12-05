@@ -88,13 +88,14 @@ export function SiteChrome({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [preselect, setPreselect] = useState<string | undefined>()
   /**
-   * Whether the office's own pop-up banner has opened on this page view.
+   * Whether the office's own pop-up banner is waiting to open on this page
+   * view, or has opened.
    *
    * At most one pop-up a page view, and the office's banner goes first — it
-   * is the thing somebody chose to say today. The departures pop-up waits a
-   * little longer than the banner does, and stands down if the banner opened.
+   * is the thing somebody chose to say today. The departures pop-up stands
+   * down while a banner is due, whichever of the two has the shorter delay.
    */
-  const [bannerPopupShown, setBannerPopupShown] = useState(false)
+  const [bannerPopupDue, setBannerPopupDue] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
   const notify = useCallback((message: string) => {
@@ -107,9 +108,6 @@ export function SiteChrome({
     setDrawerOpen(true)
   }, [])
 
-  /* Stable: BannerPopup's timer effect depends on it, and a new function each
-     render would restart the six seconds every time this component did. */
-  const onBannerPopup = useCallback(() => setBannerPopupShown(true), [])
 
   const email = settings.contact.email
   const captchaSiteKey = settings.captchaSiteKey
@@ -118,10 +116,9 @@ export function SiteChrome({
     [open, notify, email, captchaSiteKey],
   )
 
-  // Close the drawer on navigation, and start the next page with one pop-up to spend.
+  // Close the drawer on navigation.
   useEffect(() => {
     setDrawerOpen(false)
-    setBannerPopupShown(false)
   }, [pathname])
 
   /* The Upcoming trips page is the one the office wants noticed, so its link
@@ -204,14 +201,15 @@ export function SiteChrome({
         pathname={pathname}
         renderedAt={renderedAt}
         suppressed={drawerOpen}
-        onOpen={onBannerPopup}
+        onDue={setBannerPopupDue}
       />
 
       <UpcomingDeparturesPopup
         departures={settings.upcomingDepartures}
+        timing={settings.departuresPopup}
         pathname={pathname}
         renderedAt={renderedAt}
-        suppressed={drawerOpen || bannerPopupShown}
+        suppressed={drawerOpen || bannerPopupDue}
       />
 
       {settings.whatsapp && <WhatsAppFloat whatsapp={settings.whatsapp} pathname={pathname} trips={trips} />}

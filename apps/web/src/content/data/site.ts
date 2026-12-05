@@ -444,4 +444,5 @@ export const SETTINGS: SiteSettings = {
   announcements: [],
   banners: [],
   upcomingDepartures: [],
+  departuresPopup: { frequency: 'once', delaySeconds: 3 },
 }
