@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 
+import { TripsOrderDialog } from '@/components/treks/trips-order-dialog';
 import { TripsTable } from '@/components/treks/trips-table';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
@@ -19,12 +20,15 @@ export default async function TripsPage() {
         description="The journeys the site sells. Each one carries its own itinerary, prices, photographs and questions."
         actions={
           canWrite && (
-            <Button asChild>
-              <Link href="/trips/new">
-                <Plus className="mr-1.5 size-4" />
-                New journey
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <TripsOrderDialog />
+              <Button asChild>
+                <Link href="/trips/new">
+                  <Plus className="mr-1.5 size-4" />
+                  New journey
+                </Link>
+              </Button>
+            </div>
           )
         }
       />

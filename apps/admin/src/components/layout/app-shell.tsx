@@ -9,6 +9,7 @@ import * as React from 'react';
 
 import { Sidebar } from './sidebar';
 import { CommandPalette } from './command-palette';
+import { SessionKeeper } from './session-keeper';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -124,6 +125,7 @@ export function AppShell({
           </h1>
 
           <CommandPalette permissions={user.permissions} />
+          <SessionKeeper />
 
           <Button
             variant="ghost"

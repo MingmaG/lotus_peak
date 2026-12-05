@@ -10,6 +10,14 @@
  *    and left the form to invent a worse sentence.
  * 2. **Carries `status` on the thrown error**, so React Query can decline to
  *    retry a 403 and a form can put a 422's field messages beside its inputs.
+ * 3. **Survives the access token running out.** It lives fifteen minutes, and
+ *    a description takes longer than that to write. A 401 is answered by
+ *    exchanging the refresh cookie for a new access token and sending the same
+ *    request again, once — so pressing Save after half an hour saves, instead
+ *    of failing and leaving a reload (and the lost text) as the only way on.
+ *    Only when the refresh itself is refused (the session revoked, the thirty
+ *    days up) does the screen hear about it, through `SIGNED_OUT_EVENT`, and
+ *    the shell offers a sign-in that does not leave the page.
  */
 
 export interface ApiErrorBody {
@@ -29,8 +37,48 @@ export class ApiClientError extends Error {
   }
 }
 
+/** Dispatched on `window` when the session cannot be renewed. */
+export const SIGNED_OUT_EVENT = 'lotuspeak:signed-out';
+
+/**
+ * One refresh in flight at a time. A screen that fires six queries the moment
+ * the token lapses gets six 401s; they all wait on the same exchange rather
+ * than making six.
+ */
+let refreshing: Promise<boolean> | null = null;
+
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/**
+ * `fetch`, renewing the session on a 401 and trying once more.
+ *
+ * For the few screens that call `fetch` themselves (an upload's FormData,
+ * a list read as raw JSON) as much as for `request` below. The body has to be
+ * re-sendable for the retry: strings and FormData are; a stream would not be,
+ * and nothing here sends one.
+ */
+export async function sessionFetch(input: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(input, init);
+  if (response.status !== 401 || input.startsWith('/api/auth/')) return response;
+
+  if (await refreshSession()) {
+    const again = await fetch(input, init);
+    if (again.status !== 401) return again;
+  }
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  return response;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await sessionFetch(path, {
     ...init,
     headers: {
       accept: 'application/json',
