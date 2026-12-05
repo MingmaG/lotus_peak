@@ -18,8 +18,8 @@ interface Timing {
  *
  * Here rather than under Settings because this is where the office decides
  * which departures go in it ("Show in the pop-up" on each one); the pop-up
- * itself has no row to edit. It still gives way to a pop-up banner due on the
- * same page — at most one pop-up a page view.
+ * itself has no row to edit. It is first in the website's pop-up queue; the
+ * pop-up banners follow it, in the order of the Banners list.
  */
 export function DeparturesPopupCard({ canWrite }: { canWrite: boolean }) {
   const client = useQueryClient();
@@ -50,8 +50,8 @@ export function DeparturesPopupCard({ canWrite }: { canWrite: boolean }) {
       <div className="mb-4">
         <h2 className="text-sm font-medium">The departures pop-up</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Offers the departures marked “Show in the pop-up”. A pop-up banner due on the same page opens instead —
-          a visitor sees at most one pop-up a page.
+          Offers the departures marked “Show in the pop-up”. It opens first; pop-up banners follow it, one after
+          another, in the order of the Banners list.
         </p>
       </div>
       <PopupTimingFields

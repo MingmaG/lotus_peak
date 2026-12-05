@@ -446,6 +446,8 @@ export type SiteSettings = {
   upcomingDepartures: UpcomingDeparture[]
   /** When the departures pop-up opens and how often it comes back. */
   departuresPopup: PopupTiming
+  /** How quickly the site moves. See `ApiMotion`. */
+  motion: Motion
 }
 
 /* ---------------------------------------------------------------------------
@@ -558,6 +560,14 @@ export type BannerImage = {
  */
 export type NoticeFrequency = 'once' | 'session' | 'daily' | 'always'
 
+export type Motion = {
+  /** Seconds a paragraph or photograph takes to appear. */
+  revealSeconds: number
+  /** The spacing between items of a group, as a percentage of the design's. */
+  staggerPercent: number
+  /** Seconds the glide down a journey's page to a section takes. */
+  glideSeconds: number
+}
 export type PopupTiming = {
   frequency: NoticeFrequency
   /** Seconds after the page began to load. */

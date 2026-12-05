@@ -199,12 +199,25 @@ export function rememberClosed(id: string, version: string, frequency: NoticeFre
 export function useClosed(
   pathname?: string,
 ): [Record<string, string>, (id: string, version: string, frequency?: NoticeFrequency) => void, boolean] {
-  const [closed, setClosed] = useState<Record<string, string> | null>(null)
-  useEffect(() => setClosed(read()), [pathname])
+  const [state, setState] = useState<{ pathname?: string; closed: Record<string, string> | null }>({
+    pathname,
+    closed: null,
+  })
+  /* First read after mounting, not during the first render: the server
+     rendered with nothing closed, and the first client render must match it. */
+  useEffect(() => setState((current) => (current.closed === null ? { ...current, closed: read() } : current)), [])
+  /* On a new page, read during the render that brings it. An effect would
+     leave one render on the previous page's set, and a pop-up with no delay
+     would open from it — the wrong one, out of turn. */
+  let closed = state.closed
+  if (state.pathname !== pathname && closed !== null) {
+    closed = read()
+    setState({ pathname, closed })
+  }
   /* Stable, so a caller can put it in an effect's dependencies. */
   const markClosed = useCallback((id: string, version: string, frequency?: NoticeFrequency) => {
     rememberClosed(id, version, frequency)
-    setClosed((current) => ({ ...(current ?? {}), [id]: version }))
+    setState((current) => ({ ...current, closed: { ...(current.closed ?? {}), [id]: version } }))
   }, [])
   return [closed ?? {}, markClosed, closed !== null]
 }

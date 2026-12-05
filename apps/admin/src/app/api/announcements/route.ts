@@ -19,7 +19,7 @@ export const GET = route({
   handler: async () => ({
     items: await db.announcement.findMany({
       where: { deletedAt: null },
-      orderBy: { sortOrder: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     }),
   }),
 });

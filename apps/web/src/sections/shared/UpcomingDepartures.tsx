@@ -5,7 +5,7 @@ import { Button, Eyebrow } from '@/design-system'
 import type { NoticeSchedule, PopupTiming, UpcomingDeparture } from '@/content/types'
 import { canRegister } from '@/lib/departures'
 import { remainingDelay, useClosed, useNoticeClock, usePageStart } from '@/lib/notices'
-import { CLOSE_AFTER_MS, useModalPanel } from './Banners'
+import { CLOSE_AFTER_MS, closeOnLink, useModalPanel } from './Banners'
 import { DepartureCard } from './DepartureCard'
 
 /**
@@ -15,10 +15,11 @@ import { DepartureCard } from './DepartureCard'
  * Built from the office's pop-up banner's parts — the same panel, scrim, close
  * button and modal behaviour, the same memory and the same clock — so the two
  * read as one site. How soon it opens and how often it comes back are the
- * office's choice, on the Departures screen (`timing`). It differs in giving
- * way: at most one pop-up a page view, and the office's banner goes first, so
- * this one does not open on a page where a banner is waiting or has opened
- * (`suppressed`).
+ * office's choice, on the Departures screen (`timing`).
+ *
+ * First in the queue: the office's banners wait while this has something to
+ * offer (`onDue`), and the first of them counts its delay from when this one
+ * closed (`onDone`).
  */
 
 /** One entry in the closed-notices memory, whatever the dates in it. */
@@ -42,13 +43,26 @@ export function UpcomingDeparturesPopup({
   pathname,
   renderedAt,
   suppressed,
+  onDue,
+  onDone,
+  onLeave,
 }: {
   departures: UpcomingDeparture[]
   timing: PopupTiming
   pathname: string
   renderedAt: number
-  /** The enquiry drawer is open, or the office's own pop-up is due on this page view. */
+  /** The enquiry drawer is open. */
   suppressed: boolean
+  /**
+   * Whether this pop-up is waiting to open or is open — `null` until the
+   * visitor's memory has been read, because until then nobody knows, and a
+   * banner with no delay must not take the first turn in that moment.
+   */
+  onDue: (due: boolean | null) => void
+  /** Told when it has closed, so the next in the queue counts from then. */
+  onDone: (at: number) => void
+  /** Told when a link in it is taking the visitor to another page; the queue waits for it. */
+  onLeave: () => void
 }) {
   /* Each departure's start is a moment the offer changes, so the clock wakes
      then — a tab left open over the morning a departure leaves stops offering
@@ -92,8 +106,14 @@ export function UpcomingDeparturesPopup({
 
   const close = useCallback(() => {
     setVisible(false)
-    setTimeout(() => setShown(null), CLOSE_AFTER_MS)
-  }, [])
+    setTimeout(() => {
+      setShown(null)
+      onDone(performance.now())
+    }, CLOSE_AFTER_MS)
+  }, [onDone])
+
+  const reportDue = ready ? Boolean(shown) || due : null
+  useEffect(() => onDue(reportDue), [reportDue, onDue])
 
   /**
    * Gone at once, for a Register button — not faded.
@@ -107,7 +127,8 @@ export function UpcomingDeparturesPopup({
   const dismiss = useCallback(() => {
     setVisible(false)
     setShown(null)
-  }, [])
+    onLeave()
+  }, [onLeave])
 
   /* A link inside it — "All journeys" — leaves the page; the pop-up goes with it. */
   useEffect(() => {
@@ -145,6 +166,7 @@ function Dialog({
         aria-modal="true"
         aria-labelledby={headingId}
         className="lp-popup-panel lp-upcoming-panel"
+        onClickCapture={closeOnLink(onClose, onRegister)}
         data-count={Math.min(departures.length, 3)}
         style={{
           background: 'var(--paper)',

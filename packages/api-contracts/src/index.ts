@@ -367,6 +367,29 @@ export interface ApiSite {
   upcomingDepartures: ApiUpcomingDeparture[];
   /** The departures pop-up's timing, from the panel's Departures screen. */
   departuresPopup: ApiPopupTiming;
+  /** How quickly the site moves, from the panel's Settings → Motion. */
+  motion: ApiMotion;
+}
+
+/**
+ * The pace of the website's movement, which the office sets.
+ *
+ * Only the movement a visitor waits on: words and photographs appearing as
+ * they scroll, and the glide down a journey's page to its dates or its
+ * enquiry form. The slow ambient drift of the backgrounds is design, not wait,
+ * and stays where the design put it. A visitor who asked their device for
+ * reduced motion gets none of it, whatever is set here.
+ */
+export interface ApiMotion {
+  /** How long a paragraph or photograph takes to appear, in seconds. The design's own is 1.8. */
+  revealSeconds: number;
+  /**
+   * How far apart the items of one group appear, as a percentage of the
+   * design's spacing — 100 is as designed, 0 is all at once.
+   */
+  staggerPercent: number;
+  /** How long the glide down a journey's page to a section takes, in seconds. */
+  glideSeconds: number;
 }
 
 /* -------------------------------------------------------------------------- */

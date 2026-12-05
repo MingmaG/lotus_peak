@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { subscribe } from '@/motion'
+import { glideTo } from '@/lib/glide'
 
 export const SECTIONS: [id: string, label: string][] = [
   ['overview', 'Overview'],
@@ -67,7 +68,8 @@ export function SectionNav({ hide = [] }: { hide?: string[] }) {
     const node = document.getElementById(id)
     if (!node) return
     const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'), 10) || 88
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - (navH + 56), behavior: 'smooth' })
+    /* The same glide, at the same pace, as a Register button arriving here. */
+    glideTo(node, { offset: navH + 56 })
     node.setAttribute('tabindex', '-1')
     node.focus({ preventScroll: true })
   }
