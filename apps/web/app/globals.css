@@ -1299,8 +1299,16 @@
   font-size: var(--text-lead);
 }
 .lp-departure-guide-name { font-size: var(--text-small); color: var(--ink) }
-.lp-departure-guide-meta { font-size: var(--text-label); color: var(--text-muted) }
-.lp-departure-bio { padding-top: var(--space-3); font-size: var(--text-label); color: var(--text-muted) }
+/* The guide is a link to their page: the name takes the accent on hover, the
+   way every other link on a card does. */
+.lp-departure-guide-link { color: inherit; text-decoration: none }
+.lp-departure-guide-link:hover { text-decoration: none }
+.lp-departure-guide-link:hover .lp-departure-guide-name,
+.lp-departure-guide-link:focus-visible .lp-departure-guide-name { color: var(--text-accent) }
+.lp-departure-guide-name { transition: color var(--dur-quick) var(--ease-breath) }
+.lp-departure-title-link { color: inherit; text-decoration: none; transition: color var(--dur-quick) var(--ease-breath) }
+.lp-departure-title-link:hover { color: var(--text-accent); text-decoration: none }
+a.lp-departure-photo { display: block }
 
 /* Pushed to the foot, so a row of cards lines its buttons up whatever the
    length of the words above them. */
@@ -1466,3 +1474,64 @@ a.lp-team-photo:hover img { transform: scale(1.03) }
   padding-top: var(--space-4);
   border-top: var(--hairline);
 }
+
+/* ---------------------------------------------------------------------------
+   The Upcoming trips link in the navigation: its letters carry the palette —
+   sky, saffron, maroon — drifting slowly through them, a breath and not a
+   blink. Reduced motion keeps the colours and stops the drift.
+   --------------------------------------------------------------------------- */
+.lp-nav-glow {
+  background-image: linear-gradient(
+    90deg,
+    var(--sky-deep),
+    var(--saffron),
+    var(--maroon),
+    var(--sky-2),
+    var(--sky-deep)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: var(--weight-semibold);
+  animation: lp-nav-glow var(--dur-breath) linear infinite;
+}
+@keyframes lp-nav-glow {
+  from { background-position: 0% 50% }
+  to { background-position: 300% 50% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-nav-glow { animation: none }
+}
+
+/* ---------------------------------------------------------------------------
+   Choice chips — how many are travelling, in the trip page's enquiry form.
+   Real radio buttons, hidden behind their labels, so the keyboard and a
+   screen reader treat them as the one-of-five choice they are.
+   --------------------------------------------------------------------------- */
+.lp-chips { display: flex; flex-wrap: wrap; gap: var(--space-2) }
+.lp-chip { position: relative; cursor: pointer }
+.lp-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none }
+.lp-chip span {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  color: var(--text-body);
+  background: transparent;
+  transition:
+    background-color var(--dur-quick) var(--ease-breath),
+    border-color var(--dur-quick) var(--ease-breath),
+    color var(--dur-quick) var(--ease-breath);
+}
+.lp-chip:hover span { border-color: var(--ink) }
+.lp-chip input:checked + span { background: var(--sky-deep); border-color: var(--sky-deep); color: var(--paper) }
+.lp-chip input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+
+/* A Register link lands on a journey's form or its dates with the same gap
+   SectionNav leaves when it jumps there (its `jump`: the bar's height plus the
+   section strip's 56px), instead of under both of them. */
+#enquiry,
+#departures { scroll-margin-top: calc(var(--nav-h, 88px) + 56px) }

@@ -347,7 +347,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
 
       {/**
         * The journey's dated departures, with the guide for each and a
-        * Register button that opens the drawer with that date chosen.
+        * Register button that chooses that date in the enquiry form below.
         *
         * Not in the design, which sells journeys rather than dates, and so
         * drawn only when the office has published one: a journey with none
@@ -443,7 +443,12 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
             </p>
           </div>
 
-          <EnquiryForm source="trip-detail" fixedTrip={{ slug: trip.slug, title: trip.title }} />
+          <EnquiryForm
+            source="trip-detail"
+            fixedTrip={{ slug: trip.slug, title: trip.title }}
+            departures={trip.departures}
+            renderedAt={Date.now()}
+          />
         </div>
       </Section>
 

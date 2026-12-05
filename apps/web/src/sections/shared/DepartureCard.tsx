@@ -2,11 +2,9 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState } from 'react'
-import { Button, Disclosure, Eyebrow } from '@/design-system'
+import { Button, Eyebrow } from '@/design-system'
 import type { BannerImage, Departure, DepartureGuide } from '@/content/types'
-import { STATUS_WORD, canRegister, departureDates, languageList, usd } from '@/lib/departures'
-import { useInquiry } from './SiteChrome'
+import { STATUS_WORD, canRegister, departureDates, registerHref, usd } from '@/lib/departures'
 
 /**
  * One dated departure: the photograph, the dates, the guide, the price and a
@@ -16,9 +14,11 @@ import { useInquiry } from './SiteChrome'
  * of dates — and the same component in both, so the two cannot disagree about
  * what a departure says or when it stops taking registrations.
  *
- * Register opens the site's one enquiry drawer with the journey and the date
- * already chosen. It is not a second form: a registration is an enquiry with a
- * date on it, and the office answers it from the same screen as every other.
+ * Register goes to the journey's own page, to its enquiry form, with this date
+ * already chosen there. It is not a second form: a registration is an enquiry
+ * with a date on it, and the traveller can still change the date, or choose
+ * none, beside everything the page says about the journey. The photograph and
+ * the title go to the same page's list of dates.
  */
 export function DepartureCard({
   departure,
@@ -36,10 +36,9 @@ export function DepartureCard({
   now: number
   /** Off on the journey's own page, where the title is already the page. */
   showTrip?: boolean
-  /** Before the drawer opens — the pop-up closes itself here. */
+  /** Before leaving for the journey's page — the pop-up closes itself here. */
   onRegister?: () => void
 }) {
-  const { register } = useInquiry()
   const open = canRegister(departure, now)
   const status = STATUS_WORD[departure.status]
   const words = departure.summary ?? (showTrip ? trip.excerpt : null)
@@ -48,7 +47,7 @@ export function DepartureCard({
   return (
     <article className="lp-departure" aria-label={`${trip.title}, ${dates}`}>
       {image && (
-        <div className="lp-departure-photo">
+        <DatesLink show={showTrip} slug={trip.slug} onClick={onRegister} className="lp-departure-photo">
           <Image
             src={image.src}
             alt={image.alt ?? ''}
@@ -60,13 +59,19 @@ export function DepartureCard({
               objectPosition: `${Math.round(image.focal[0] * 100)}% ${Math.round(image.focal[1] * 100)}%`,
             }}
           />
-        </div>
+        </DatesLink>
       )}
 
       <div className="lp-departure-body">
         <Eyebrow>{dates}</Eyebrow>
 
-        {showTrip && <h3 className="lp-departure-title">{trip.title}</h3>}
+        {showTrip && (
+          <h3 className="lp-departure-title">
+            <DatesLink show slug={trip.slug} onClick={onRegister} className="lp-departure-title-link">
+              {trip.title}
+            </DatesLink>
+          </h3>
+        )}
 
         <p className="lp-departure-meta">
           {[showTrip ? trip.regions.join(' · ') : null, `${trip.durationDays} days`, status]
@@ -103,10 +108,8 @@ export function DepartureCard({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => {
-                onRegister?.()
-                register({ tripSlug: trip.slug, tripTitle: trip.title, departure })
-              }}
+              href={registerHref(trip.slug, departure.id)}
+              onClick={() => onRegister?.()}
               aria-label={`Register for ${trip.title}, ${dates}`}
             >
               Register now
@@ -123,74 +126,76 @@ export function DepartureCard({
 }
 
 /**
- * Who leads it: a portrait, a name, a role and the languages they guide in,
- * with the biography a tap away. Nothing at all when the office chose nobody —
- * an empty "to be confirmed" reads as a departure that is not ready.
+ * The journey's list of dates, from a card drawn somewhere else. On the
+ * journey's own page the card is already in that list, so it is not a link.
+ */
+function DatesLink({
+  show,
+  slug,
+  onClick,
+  className,
+  children,
+}: {
+  show: boolean
+  slug: string
+  onClick?: () => void
+  className: string
+  children: React.ReactNode
+}) {
+  if (!show) return <div className={className}>{children}</div>
+  return (
+    <Link href={`/trips/${slug}#departures`} onClick={onClick} className={className}>
+      {children}
+    </Link>
+  )
+}
+
+/**
+ * Who leads it: their portrait and their name, and nothing else. Everything
+ * about them is on their own page, one tap away — the card is about the date.
+ * Nothing at all when the office chose nobody: an empty "to be confirmed"
+ * reads as a departure that is not ready.
  */
 function Guide({ guide }: { guide: DepartureGuide }) {
-  const [open, setOpen] = useState(false)
-  const languages = languageList(guide.languages)
   const first = guide.name.split(' ')[0] ?? guide.name
+  const portrait = guide.photo ? (
+    <span className="lp-departure-portrait">
+      <Image
+        src={guide.photo.src}
+        /* The name is beside it; a description would be read twice. */
+        alt=""
+        aria-hidden
+        fill
+        sizes="48px"
+        style={{
+          objectFit: 'cover',
+          objectPosition: `${Math.round(guide.photo.focal[0] * 100)}% ${Math.round(guide.photo.focal[1] * 100)}%`,
+        }}
+      />
+    </span>
+  ) : (
+    <span className="lp-departure-portrait lp-departure-initial" aria-hidden>
+      {first.charAt(0)}
+    </span>
+  )
+  const line = <span className="lp-departure-guide-name">Guided by {guide.name}</span>
 
   return (
     <div className="lp-departure-guide">
-      <div className="lp-departure-guide-row">
-        {guide.photo ? (
-          <span className="lp-departure-portrait">
-            <Image
-              src={guide.photo.src}
-              /* The name is beside it; a description would be read twice. */
-              alt=""
-              aria-hidden
-              fill
-              sizes="48px"
-              style={{
-                objectFit: 'cover',
-                objectPosition: `${Math.round(guide.photo.focal[0] * 100)}% ${Math.round(guide.photo.focal[1] * 100)}%`,
-              }}
-            />
-          </span>
-        ) : (
-          <span className="lp-departure-portrait lp-departure-initial" aria-hidden>
-            {first.charAt(0)}
-          </span>
-        )}
-        <div style={{ minWidth: 0 }}>
-          <p className="lp-departure-guide-name">
-            Guided by{' '}
-            {guide.href ? (
-              <Link href={guide.href} className="lp-team-name">
-                {guide.name}
-              </Link>
-            ) : (
-              guide.name
-            )}
-          </p>
-          {(guide.role || languages) && (
-            <p className="lp-departure-guide-meta">
-              {[guide.role, languages].filter(Boolean).join(' · ')}
-            </p>
-          )}
-        </div>
-      </div>
-      {guide.bio && (
-        <Disclosure
-          open={open}
-          onToggle={() => setOpen((v) => !v)}
-          variant="inline"
-          labels={[`About ${first}`, `Less about ${first}`]}
-          summary={null}
+      {guide.href ? (
+        <Link
+          href={guide.href}
+          className="lp-departure-guide-row lp-departure-guide-link"
+          aria-label={`Guided by ${guide.name}. About ${first}`}
         >
-          {/* Only while open. Folded, the panel is still laid out at no
-              height, and a link in the biography would take a Tab stop
-              nobody can see — inside a pop-up that traps focus. */}
-          {open && (
-            <div
-              className="lp-prose lp-prose-compact lp-departure-bio"
-              dangerouslySetInnerHTML={{ __html: guide.bio }}
-            />
-          )}
-        </Disclosure>
+          {portrait}
+          {line}
+        </Link>
+      ) : (
+        <div className="lp-departure-guide-row">
+          {portrait}
+          {line}
+        </div>
       )}
     </div>
   )
