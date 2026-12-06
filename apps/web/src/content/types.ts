@@ -456,6 +456,8 @@ export type SiteSettings = {
   upcomingDepartures: UpcomingDeparture[]
   /** When the departures pop-up opens and how often it comes back. */
   departuresPopup: PopupTiming
+  /** The thin upcoming-trips strip above every page. See `DeparturesStrip`. */
+  departuresStrip: DeparturesStrip
   /** How quickly the site moves. See `ApiMotion`. */
   motion: Motion
 }
@@ -507,6 +509,19 @@ export type Departure = {
   /** The office's photograph for the card, or null for the journey's hero. */
   image: BannerImage | null
   guide: DepartureGuide | null
+}
+
+/**
+ * The upcoming-trips strip: whether it shows, its two bits of wording, the
+ * office's colours (null is the design's), and the departures it takes turns
+ * through, soonest first.
+ */
+export type DeparturesStrip = {
+  enabled: boolean
+  label: string
+  linkLabel: string
+  colours: { background: string | null; text: string | null; accent: string | null }
+  departures: UpcomingDeparture[]
 }
 
 /** A departure with enough of its journey to be drawn away from the journey's page. */

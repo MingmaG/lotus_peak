@@ -558,6 +558,10 @@ export function toSettings(site: ApiSite): SiteSettings {
     banners: site.banners.map(toBanner),
     upcomingDepartures: site.upcomingDepartures.map(toUpcomingDeparture),
     departuresPopup: site.departuresPopup,
+    departuresStrip: {
+      ...site.departuresStrip,
+      departures: site.departuresStrip.departures.map(toUpcomingDeparture),
+    },
     motion: site.motion,
   }
 }

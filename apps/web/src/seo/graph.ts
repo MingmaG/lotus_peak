@@ -322,6 +322,13 @@ async function base(settings: SiteSettings): Promise<ApiSite> {
     banners: [],
     upcomingDepartures: [],
     departuresPopup: { frequency: 'once', delaySeconds: 3 },
+    departuresStrip: {
+      enabled: false,
+      label: '',
+      linkLabel: '',
+      colours: { background: null, text: null, accent: null },
+      departures: [],
+    },
     motion: { revealSeconds: 0.9, staggerPercent: 50, glideSeconds: 1.6 },
   }
 }

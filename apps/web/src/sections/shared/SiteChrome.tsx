@@ -21,6 +21,7 @@ import { interceptGlideLinks } from '@/lib/glide'
 import { sendEnquiry } from '@/lib/send-enquiry'
 import type { Destination, SiteSettings, Trip } from '@/content/types'
 import { AnnouncementBar } from './AnnouncementBar'
+import { DeparturesStrip } from './DeparturesStrip'
 import { BackToTop } from './BackToTop'
 import { BannerPopup, PageEndBanners } from './Banners'
 import { Captcha } from './Captcha'
@@ -156,6 +157,7 @@ export function SiteChrome({
       <Dignities />
       <Halo />
 
+      <DeparturesStrip strip={settings.departuresStrip} pathname={pathname} renderedAt={renderedAt} />
       <AnnouncementBar announcements={settings.announcements} pathname={pathname} renderedAt={renderedAt} />
 
       <NavBar

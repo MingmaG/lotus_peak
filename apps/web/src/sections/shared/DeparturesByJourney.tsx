@@ -54,7 +54,8 @@ export function DeparturesByJourney({
   return (
     <ul className="lp-journey-rows" aria-label="Upcoming trips">
       {[...journeys.values()].map((dates) => (
-        <li key={dates[0]!.trip.slug}>
+        /* The id is where the strip at the top of every page sends somebody. */
+        <li key={dates[0]!.trip.slug} id={`journey-${dates[0]!.trip.slug}`} className="lp-journey-anchor">
           <JourneyRow dates={dates} now={now} />
         </li>
       ))}
